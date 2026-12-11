@@ -26,6 +26,46 @@ jobs:
       - name: Generate Android platform files
         run: flutter create --platforms=android .
 
+      - name: Ensure Android internet permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path(
+              "android/app/src/main/AndroidManifest.xml"
+          )
+
+          content = manifest.read_text()
+
+          permission = (
+              '<uses-permission '
+              'android:name="android.permission.INTERNET" />'
+          )
+
+          if "android.permission.INTERNET" not in content:
+              content = content.replace(
+                  "<manifest",
+                  "<manifest",
+                  1
+              )
+              pos = content.find(">")
+              if pos == -1:
+                  raise SystemExit("Manifest tidak valid")
+
+              content = (
+                  content[:pos + 1]
+                  + "\n    " + permission
+                  + content[pos + 1:]
+              )
+
+          manifest.write_text(content)
+
+          if "android.permission.INTERNET" not in manifest.read_text():
+              raise SystemExit("Izin INTERNET gagal ditambahkan")
+
+          print("INTERNET permission tersedia.")
+          PY
+
       - name: Install dependencies
         run: flutter pub get
 
