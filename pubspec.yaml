@@ -20,5 +20,12 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  assets:
-    - assets/images/genetic_4114.png
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/images/genetic_4114_movement.png"
+  adaptive_icon_background: "#071827"
+  adaptive_icon_foreground: "assets/images/genetic_4114_movement.png"
+  min_sdk_android: 21
+

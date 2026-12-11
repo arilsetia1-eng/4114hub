@@ -9,7 +9,7 @@ class GeneticApp extends StatelessWidget {
   const GeneticApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'GENETIC 4114 Movement', debugShowCheckedModeBanner: false,
+    title: 'GENETIC 4114', debugShowCheckedModeBanner: false,
     theme: ThemeData(useMaterial3: true, brightness: Brightness.dark, scaffoldBackgroundColor: const Color(0xFF081522),
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFD5B36A), brightness: Brightness.dark, surface: const Color(0xFF102337)),
       appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF081522), foregroundColor: Colors.white, elevation: 0),

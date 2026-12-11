@@ -3,6 +3,7 @@ import '../services/api_service.dart';
 import 'learning_screen.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
+import 'member_data_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -44,6 +45,16 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void showInfo(String title, String message) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup'))],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('GENETIC 4114 Movement'),
+        title: const Text('GENETIC 4114'),
         actions: [IconButton(onPressed: signOut, tooltip: 'Keluar', icon: const Icon(Icons.logout))],
       ),
       body: RefreshIndicator(
@@ -103,10 +114,10 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 _Tile(icon: Icons.person_outline, title: 'Profil Saya', subtitle: 'Identitas anggota', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()))),
                 _Tile(icon: Icons.menu_book_outlined, title: 'Belajar & Mentoring', subtitle: 'Materi dan progres', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LearningScreen()))),
-                _Tile(icon: Icons.school_outlined, title: '4114 Academy', subtitle: 'Kelas dan pembelajaran', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LearningScreen()))),
-                _Tile(icon: Icons.groups_outlined, title: 'Komunitas Saya', subtitle: 'Kelompok dan relasi', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _ModuleInfoScreen(title: 'Komunitas Saya', description: 'Informasi komunitas dan kelompok Anda dikelola melalui HUB. Integrasi daftar kelompok ke aplikasi mobile memerlukan endpoint komunitas khusus.')))),
-                _Tile(icon: Icons.volunteer_activism_outlined, title: 'Pelayanan', subtitle: 'Panggilan dan tim', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _ModuleInfoScreen(title: 'Pelayanan', description: 'Data tim pelayanan dan jadwal pelayanan belum disediakan oleh API mobile saat ini.')))),
-                _Tile(icon: Icons.trending_up, title: 'Progres Pertumbuhan', subtitle: 'Langkah perjalanan 4114', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LearningScreen()))),
+                _Tile(icon: Icons.school_outlined, title: '4114 Academy', subtitle: 'Kelas dan pembelajaran', onTap: () => showInfo('4114 Academy', 'Modul Academy akan ditampilkan setelah endpoint konten HUB diaktifkan.')),
+                _Tile(icon: Icons.groups_outlined, title: 'Komunitas Saya', subtitle: 'Kelompok dan relasi', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MemberDataScreen(title: 'Komunitas Saya', ministry: false)))),
+                _Tile(icon: Icons.volunteer_activism_outlined, title: 'Pelayanan', subtitle: 'Panggilan dan tim', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MemberDataScreen(title: 'Pelayanan', ministry: true)))),
+                _Tile(icon: Icons.trending_up, title: 'Progres Pertumbuhan', subtitle: 'Langkah perjalanan 4114', onTap: () => showInfo('Progres Pertumbuhan', 'Ringkasan progres akan mengikuti data pertumbuhan dari HUB.')),
               ],
             ),
             const SizedBox(height: 20),
@@ -181,34 +192,5 @@ class _Stage extends StatelessWidget {
       SizedBox(width: 142, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
       Expanded(child: Text(caption, style: const TextStyle(color: Colors.white60, fontSize: 12))),
     ]),
-  );
-}
-
-
-class _ModuleInfoScreen extends StatelessWidget {
-  final String title;
-  final String description;
-  const _ModuleInfoScreen({required this.title, required this.description});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.info_outline, size: 52, color: Color(0xFFD5B36A)),
-            const SizedBox(height: 18),
-            Text(title, textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            Text(description, textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, height: 1.6)),
-          ],
-        ),
-      ),
-    ),
   );
 }

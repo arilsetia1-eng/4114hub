@@ -183,6 +183,24 @@ class ApiService {
     return items;
   }
 
+  // COMMUNITY
+  Future<List<dynamic>> community() async {
+    final data = await _request('community');
+    final items = data['items'];
+    if (items == null) return [];
+    if (items is! List) throw Exception('Format data komunitas tidak valid.');
+    return items;
+  }
+
+  // MINISTRY / PELAYANAN
+  Future<List<dynamic>> ministry() async {
+    final data = await _request('ministry');
+    final items = data['items'];
+    if (items == null) return [];
+    if (items is! List) throw Exception('Format data pelayanan tidak valid.');
+    return items;
+  }
+
   // LOGOUT
   Future<void> logout() async {
     try {
