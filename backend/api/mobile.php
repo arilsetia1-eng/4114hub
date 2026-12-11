@@ -26,15 +26,51 @@ $hash=hash('sha256',$raw);$q=$pdo->prepare("SELECT user_id FROM mobile_api_token
 $pdo->prepare('UPDATE mobile_api_tokens SET last_used_at=NOW() WHERE token_hash=?')->execute([$hash]);$user=safe_user($pdo,$uid);
 if($action==='me')out(200,['success'=>true,'user'=>$user]);
 if($action==='dashboard'){
- $counts=['community_groups'=>null,'active_mentoring'=>null,'learning_assignments'=>null];$mid=(int)($user['member_id']??0);
- if($mid && table_exists($pdo,'g4114_group_members')){try{$q=$pdo->prepare("SELECT COUNT(*) FROM g4114_group_members WHERE member_id=? AND status='active'");$q->execute([$mid]);$counts['community_groups']=(int)$q->fetchColumn();}catch(Throwable $e){}}
- if($mid && table_exists($pdo,'mentoring_pairs')){try{$q=$pdo->prepare("SELECT COUNT(*) FROM mentoring_pairs WHERE member_id=? AND status='active'");$q->execute([$mid]);$counts['active_mentoring']=(int)$q->fetchColumn();}catch(Throwable $e){}}
- if($mid && table_exists($pdo,'g4114_learning_assignments')){try{$q=$pdo->prepare("SELECT COUNT(*) FROM g4114_learning_assignments WHERE member_id=? OR member_id IS NULL");$q->execute([$mid]);$counts['learning_assignments']=(int)$q->fetchColumn();}catch(Throwable $e){}}
+ $mid=(int)($user['member_id']??0);
+ $counts=['community_groups'=>0,'active_mentoring'=>null,'learning_assignments'=>0];
+ if($mid && table_exists($pdo,'g4114_group_members')){
+   $q=$pdo->prepare("SELECT COUNT(*) FROM g4114_group_members WHERE member_id=? AND status='active' AND ended_at IS NULL");
+   $q->execute([$mid]);$counts['community_groups']=(int)$q->fetchColumn();
+ }
+ if($mid && table_exists($pdo,'mentoring_pairs')){
+   try{$q=$pdo->prepare("SELECT COUNT(*) FROM mentoring_pairs WHERE member_id=? AND status='active'");$q->execute([$mid]);$counts['active_mentoring']=(int)$q->fetchColumn();}catch(Throwable $e){$counts['active_mentoring']=null;}
+ }
+ if($mid && table_exists($pdo,'g4114_learning_assignments') && table_exists($pdo,'g4114_group_members')){
+   $q=$pdo->prepare("SELECT COUNT(*) FROM g4114_learning_assignments a
+     JOIN g4114_library l ON l.id=a.library_id
+     WHERE l.status='published' AND a.start_at<=NOW()
+       AND (a.member_id=? OR (a.member_id IS NULL AND a.group_id IN
+         (SELECT gm.group_id FROM g4114_group_members gm
+          WHERE gm.member_id=? AND gm.status='active' AND gm.ended_at IS NULL)))");
+   $q->execute([$mid,$mid]);$counts['learning_assignments']=(int)$q->fetchColumn();
+ }
  out(200,['success'=>true,'dashboard'=>['member'=>$user,'counts'=>$counts]]);
 }
 if($action==='learning'){
- $mid=(int)($user['member_id']??0);if(!$mid)out(200,['success'=>true,'items'=>[]]);if(!table_exists($pdo,'g4114_learning_assignments')||!table_exists($pdo,'g4114_library'))out(200,['success'=>true,'items'=>[]]);
- try{$sql="SELECT a.id,l.title,l.content_type,l.stage_code,l.bible_reference,l.summary,l.body,p.status progress_status,p.reflection FROM g4114_learning_assignments a JOIN g4114_library l ON l.id=a.library_id LEFT JOIN g4114_learning_progress p ON p.assignment_id=a.id AND p.member_id=? WHERE a.member_id=? AND a.start_at<=NOW() ORDER BY a.start_at DESC LIMIT 100";$q=$pdo->prepare($sql);$q->execute([$mid,$mid]);out(200,['success'=>true,'items'=>$q->fetchAll()]);}catch(Throwable $e){error_log('Mobile learning: '.$e->getMessage());out(200,['success'=>true,'items'=>[]]);}
+ $mid=(int)($user['member_id']??0);
+ if(!$mid)out(200,['success'=>true,'items'=>[]]);
+ if(!table_exists($pdo,'g4114_learning_assignments') || !table_exists($pdo,'g4114_library') || !table_exists($pdo,'g4114_learning_progress') || !table_exists($pdo,'g4114_group_members')){
+   out(503,['success'=>false,'message'=>'Tabel pembelajaran belum lengkap di HUB. Periksa g4114_library, g4114_learning_assignments, g4114_learning_progress, dan g4114_group_members.']);
+ }
+ try{
+   $sql="SELECT a.id AS assignment_id,a.start_at,a.due_at,
+       l.title,l.content_type,l.stage_code,l.bible_reference,l.summary,l.body,
+       COALESCE(p.status,'not_started') AS progress_status,p.reflection,
+       p.started_at,p.completed_at
+     FROM g4114_learning_assignments a
+     INNER JOIN g4114_library l ON l.id=a.library_id
+     LEFT JOIN g4114_learning_progress p ON p.assignment_id=a.id AND p.member_id=?
+     WHERE l.status='published' AND a.start_at<=NOW()
+       AND (a.member_id=? OR (a.member_id IS NULL AND a.group_id IN
+         (SELECT gm.group_id FROM g4114_group_members gm
+          WHERE gm.member_id=? AND gm.status='active' AND gm.ended_at IS NULL)))
+     ORDER BY a.start_at DESC,a.id DESC LIMIT 100";
+   $q=$pdo->prepare($sql);$q->execute([$mid,$mid,$mid]);
+   out(200,['success'=>true,'items'=>$q->fetchAll()]);
+ }catch(Throwable $e){
+   error_log('Mobile learning: '.$e->getMessage());
+   out(500,['success'=>false,'message'=>'Materi gagal dimuat. Periksa struktur tabel dan error log HUB.']);
+ }
 }
 if($action==='logout' && $_SERVER['REQUEST_METHOD']==='POST'){$pdo->prepare('DELETE FROM mobile_api_tokens WHERE token_hash=?')->execute([$hash]);out(200,['success'=>true]);}
 out(404,['success'=>false,'message'=>'Endpoint tidak ditemukan.']);

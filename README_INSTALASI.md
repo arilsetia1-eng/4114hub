@@ -69,3 +69,12 @@ Paket ini menyertakan `.github/workflows/build-android.yml`. Untuk menghasilkan 
 6. Kirim APK ke HP Android, buka file tersebut, izinkan instalasi dari sumber yang dipilih bila diminta, lalu instal.
 
 Catatan: GitHub Actions hanya membangun APK. Sebelum dipakai anggota, backend API harus sudah dipasang pada HTTPS dan `lib/config.dart` harus menunjuk ke domain HUB yang benar. Build belum dianggap lulus sampai workflow benar-benar dijalankan dan APK berhasil dipasang serta diuji pada perangkat.
+
+
+## Revisi UI dan API mobile
+- Logo GENETIC 4114 Movement disimpan lokal pada `assets/images/genetic_4114.png` dan ikut dikemas ke APK.
+- Login menampilkan animasi fade-in + zoom-in satu kali (1,4 detik), seluruh identitas dan teks rata tengah.
+- Petunjuk kredensial di bawah tombol MASUK dihapus.
+- `learning` kini mengambil penugasan langsung untuk anggota atau melalui kelompok aktif, hanya materi berstatus `published`, dan menyertakan progres serta batas waktu.
+- Academy dan Progres Pertumbuhan diarahkan ke layar pembelajaran yang tersedia. Komunitas dan Pelayanan membuka layar informasi; endpoint dan skema data khusus kedua modul tersebut belum tersedia dalam source ini.
+- Backend learning melaporkan error server jika query gagal, bukan menyembunyikannya sebagai daftar materi kosong.
