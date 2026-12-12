@@ -183,7 +183,7 @@ class ApiService {
     return items;
   }
 
-  // COMMUNITY
+  // KOMUNITAS SAYA
   Future<List<dynamic>> community() async {
     final data = await _request('community');
     final items = data['items'];
@@ -192,13 +192,12 @@ class ApiService {
     return items;
   }
 
-  // MINISTRY / PELAYANAN
-  Future<List<dynamic>> ministry() async {
+  // PELAYANAN
+  Future<Map<String, dynamic>> ministry() async {
     final data = await _request('ministry');
     final items = data['items'];
-    if (items == null) return [];
-    if (items is! List) throw Exception('Format data pelayanan tidak valid.');
-    return items;
+    if (items != null && items is! List) throw Exception('Format data pelayanan tidak valid.');
+    return data;
   }
 
   // LOGOUT
