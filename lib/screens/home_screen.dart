@@ -3,7 +3,8 @@ import '../services/api_service.dart';
 import 'learning_screen.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
-import 'member_data_screen.dart';
+import 'community_screen.dart';
+import 'ministry_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -63,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('GENETIC 4114'),
+        title: const Text('GENETIC 4114 Movement'),
         actions: [IconButton(onPressed: signOut, tooltip: 'Keluar', icon: const Icon(Icons.logout))],
       ),
       body: RefreshIndicator(
@@ -115,8 +116,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 _Tile(icon: Icons.person_outline, title: 'Profil Saya', subtitle: 'Identitas anggota', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()))),
                 _Tile(icon: Icons.menu_book_outlined, title: 'Belajar & Mentoring', subtitle: 'Materi dan progres', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LearningScreen()))),
                 _Tile(icon: Icons.school_outlined, title: '4114 Academy', subtitle: 'Kelas dan pembelajaran', onTap: () => showInfo('4114 Academy', 'Modul Academy akan ditampilkan setelah endpoint konten HUB diaktifkan.')),
-                _Tile(icon: Icons.groups_outlined, title: 'Komunitas Saya', subtitle: 'Kelompok dan relasi', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MemberDataScreen(title: 'Komunitas Saya', ministry: false)))),
-                _Tile(icon: Icons.volunteer_activism_outlined, title: 'Pelayanan', subtitle: 'Panggilan dan tim', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MemberDataScreen(title: 'Pelayanan', ministry: true)))),
+                _Tile(icon: Icons.groups_outlined, title: 'Komunitas Saya', subtitle: 'Kelompok dan relasi', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CommunityScreen()))),
+                _Tile(icon: Icons.volunteer_activism_outlined, title: 'Pelayanan', subtitle: 'Panggilan dan tim', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MinistryScreen()))),
                 _Tile(icon: Icons.trending_up, title: 'Progres Pertumbuhan', subtitle: 'Langkah perjalanan 4114', onTap: () => showInfo('Progres Pertumbuhan', 'Ringkasan progres akan mengikuti data pertumbuhan dari HUB.')),
               ],
             ),
