@@ -1,30 +1,29 @@
-# GENETIC 4114 Mobile – Avatar Edition UI v1.2
+# GENETIC 4114 Mobile — Avatar Edition v1.3.0
 
-## Perubahan UI
-- Identitas aplikasi menjadi **GENETIC 4114 Mobile** (termasuk label Android saat workflow build berjalan).
-- Tema visual ungu, violet, pink dengan gaya kartu membulat.
-- Beranda baru: greeting member, avatar placeholder, Daily Pulse, delapan pintasan fitur, dan tahapan pertumbuhan.
-- Navigasi bawah: Home, Circle, Journey, Chat, Saya.
-- Circle menggunakan endpoint community yang sudah ada.
-- Journey menggunakan endpoint learning yang sudah ada.
-- Saya menggunakan profil member yang sudah ada.
-- Pintasan Pelayanan menggunakan endpoint ministry yang sudah ada.
+## Isi mockup yang dimasukkan ke aplikasi
+- Login cover GENETIC 4114 Movement tetap dipertahankan.
+- Beranda Avatar Edition dengan identitas anggota, pintasan modul, Daily Pulse, dan navigasi Home/Circle/Journey/Chat/Saya.
+- Buat Avatar: pilihan kategori wajah, rambut, pakaian, aksesori, dan palet warna (pratinjau UI).
+- My Circle: tab Komunitas, Grupku, Rekomendasi dan contoh kartu komunitas.
+- My Space: tab Semua, Cerita, Tanya, Doa; kartu posting, reaksi dan komentar (pratinjau).
+- My Mentor: tampilan profil mentor dan simulasi percakapan.
+- Kanal Anonim & Laporan: pilihan curhat/laporan, kategori, kontrol anonim, dan formulir.
+- Daily Pulse: pilihan mood, simpan lokal sementara, dan visual Mood Journey 7 hari (contoh).
+- Tim Care: lingkup pendampingan, tombol bantuan, chat cepat, konseling, jadwal, dan rujukan (UI).
+- My Journey: tahapan Observe, React, Connect, Share, Contribute serta DISCOVER, BELONG, GROW, SERVE, REACH.
+- 4114 Academy: katalog tampilan kelas.
+- My Impact: portofolio pelayanan, proyek komunitas, aksi sosial, dan inisiatif pribadi.
+- My People: pintu masuk relasi, chat, doa, dan grup.
 
-## Fitur yang masih berupa tampilan / belum terhubung
-Mockup memperlihatkan beberapa kemampuan yang membutuhkan API dan desain privasi tambahan. Dalam versi ini, My Mentor, Academy, Kanal Anonim, Daily Pulse, My People/Chat, dan My Impact belum menyimpan data baru. Dialog menjelaskan status integrasinya; tidak ada klaim bahwa pesan atau mood sudah tersimpan.
+## Status integrasi yang wajib diperhatikan
+Source ini memperluas tampilan dan alur interaksi UI. Login, profil dan endpoint lama tetap dipertahankan. Layar modul baru adalah prototipe antarmuka; data komunitas contoh, posting, percakapan, mood history, kanal anonim, konseling, avatar, Academy dan My Impact BELUM otomatis tersimpan atau tersinkron ke HUB. Tombol-tombol yang memerlukan backend memberi keterangan dan tidak mengaku telah mengirim data.
+
+Backend harus dikembangkan bertahap dengan autentikasi, otorisasi per role, kebijakan privasi, audit log, retensi data, dan SOP Tim Care sebelum fitur sensitif diaktifkan. Jangan menampilkan laporan anonim kepada admin umum. Jangan gunakan data contoh sebagai data anggota sungguhan.
 
 ## Build
-Workflow GitHub Actions menjalankan `flutter create --platforms=android .`, menetapkan label Android menjadi `GENETIC 4114 Mobile`, mengambil dependency, menganalisis kode, lalu membangun APK release.
+Versi source: 1.3.0+17. Workflow GitHub Actions membangun APK release dan menetapkan nama Android GENETIC 4114 Mobile. Jalankan `flutter pub get`, `flutter analyze lib --no-fatal-infos`, dan `flutter build apk --release` pada lingkungan Flutter.
 
-## Catatan
-- Backend PHP/MySQL tidak diubah.
+## Tidak dilakukan
 - Tidak ada migrasi database.
-- Tidak ada tabel atau endpoint baru yang diasumsikan.
-- Versi source dinaikkan ke 1.2.0+15.
-
-
-## Login cover update (v1.2.1)
-- Login screen now follows the supplied GENETIC 4114 MOVEMENT cover reference.
-- Uses the supplied artwork crop at `assets/images/genetic_login_cover.jpg`.
-- Navy background, WhatsApp/email login field, password field with visibility toggle, and gold MASUK button.
-- Authentication flow and API calls are unchanged.
+- Tidak ada perubahan backend PHP.
+- Tidak ada penghapusan atau duplikasi data anggota.
