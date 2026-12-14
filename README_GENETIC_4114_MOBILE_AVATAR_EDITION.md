@@ -27,3 +27,10 @@ Versi source: 1.3.0+17. Workflow GitHub Actions membangun APK release dan meneta
 - Tidak ada migrasi database.
 - Tidak ada perubahan backend PHP.
 - Tidak ada penghapusan atau duplikasi data anggota.
+
+
+## v1.3.1+18 - Analyzer syntax fixes
+- Fixed malformed widget nesting in Daily Pulse screen.
+- Rebuilt the growth journey hero card with balanced widget arguments.
+- Removed the unused ministry screen import from HomeScreen.
+- Flutter Material import deprecation notices remain informational and are not compile errors; migration is deferred until the project's Flutter/UI dependency compatibility is confirmed.
