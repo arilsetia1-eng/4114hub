@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/api_service.dart';
+import 'app_theme.dart';
 
 void main() => runApp(const GeneticApp());
 
@@ -9,13 +10,20 @@ class GeneticApp extends StatelessWidget {
   const GeneticApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'GENETIC 4114 Mobile', debugShowCheckedModeBanner: false,
-    theme: ThemeData(useMaterial3: true, brightness: Brightness.dark, scaffoldBackgroundColor: const Color(0xFF081522),
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFD5B36A), brightness: Brightness.dark, surface: const Color(0xFF102337)),
-      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF081522), foregroundColor: Colors.white, elevation: 0),
-      cardTheme: CardThemeData(color: const Color(0xFF102337), elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF102337), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none)),
-    ), home: const EntryGate());
+    title: 'GENETIC 4114 Mobile',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: geneticInk,
+      colorScheme: ColorScheme.fromSeed(seedColor: geneticPurple, brightness: Brightness.dark, surface: geneticSurface, primary: geneticPurple, secondary: geneticPink),
+      appBarTheme: const AppBarTheme(backgroundColor: geneticInk, foregroundColor: Colors.white, elevation: 0),
+      cardTheme: CardThemeData(color: geneticSurface, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))),
+      navigationBarTheme: NavigationBarThemeData(backgroundColor: const Color(0xFF1A1230), indicatorColor: geneticPurple.withValues(alpha: .25), labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 11, fontWeight: FontWeight.w600))),
+      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: geneticSurface, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none)),
+    ),
+    home: const EntryGate(),
+  );
 }
 
 class EntryGate extends StatefulWidget { const EntryGate({super.key}); @override State<EntryGate> createState() => _EntryGateState(); }

@@ -20,7 +20,7 @@ GitHub Actions hanya membangun APK. PHP tidak otomatis terpasang ke Hostinger.
 ## Build APK
 1. Upload isi folder project ke repository GitHub, mempertahankan struktur folder.
 2. Commit changes.
-3. Jalankan Actions workflow `Build GENETIC 4114 Mobile APK`.
+3. Jalankan Actions workflow `Build GENETIC 4114 Android APK`.
 4. Unduh artifact `genetic-4114-hub-android-apk`.
 
 Versi APK dinaikkan ke `1.0.1+14` agar Android mengenali sebagai versi baru.

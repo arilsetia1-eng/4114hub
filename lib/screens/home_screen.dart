@@ -1,197 +1,44 @@
 import 'package:flutter/material.dart';
+import '../app_theme.dart';
 import '../services/api_service.dart';
-import 'learning_screen.dart';
-import 'login_screen.dart';
-import 'profile_screen.dart';
 import 'community_screen.dart';
+import 'learning_screen.dart';
 import 'ministry_screen.dart';
+import 'profile_screen.dart';
+import 'login_screen.dart';
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
+class HomeScreen extends StatefulWidget { const HomeScreen({super.key}); @override State<HomeScreen> createState() => _HomeScreenState(); }
 class _HomeScreenState extends State<HomeScreen> {
-  final api = ApiService();
-  Map<String, dynamic>? user;
-  bool loading = true;
-  String? error;
-
-  @override
-  void initState() {
-    super.initState();
-    refresh();
-  }
-
-  Future<void> refresh() async {
-    setState(() { loading = true; error = null; });
-    try {
-      final value = await api.me();
-      if (!mounted) return;
-      setState(() => user = value);
-    } catch (e) {
-      if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
-    } finally {
-      if (mounted) setState(() => loading = false);
-    }
-  }
-
-  Future<void> signOut() async {
-    await api.logout();
-    if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (_) => false,
-    );
-  }
-
-  void showInfo(String title, String message) {
-    showDialog<void>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup'))],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final name = user?['name']?.toString() ?? 'Anggota GENETIC';
-    final code = user?['member_code']?.toString() ?? '-';
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('GENETIC 4114 Mobile'),
-        actions: [IconButton(onPressed: signOut, tooltip: 'Keluar', icon: const Icon(Icons.logout))],
-      ),
-      body: RefreshIndicator(
-        onRefresh: refresh,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [Color(0xFF173A55), Color(0xFF102337)]),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0x44D5B36A)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('YOUR GROWTH JOURNEY', style: TextStyle(color: Color(0xFFD5B36A), fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
-                  Text('Halo, $name', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 6),
-                  Text('Member ID  $code', style: const TextStyle(color: Colors.white70)),
-                  const SizedBox(height: 18),
-                  const Text('Bertumbuh bersama. Dipersiapkan untuk menjadi berkat.', style: TextStyle(height: 1.5, color: Colors.white70)),
-                ],
-              ),
-            ),
-            if (loading) const Padding(padding: EdgeInsets.all(22), child: Center(child: CircularProgressIndicator())),
-            if (error != null)
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.warning_amber, color: Colors.orange),
-                  title: const Text('Data belum dapat dimuat'),
-                  subtitle: Text(error!),
-                  trailing: IconButton(onPressed: refresh, icon: const Icon(Icons.refresh)),
-                ),
-              ),
-            const SizedBox(height: 20),
-            const Text('Perjalanan Saya', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.18,
-              children: [
-                _Tile(icon: Icons.person_outline, title: 'Profil Saya', subtitle: 'Identitas anggota', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()))),
-                _Tile(icon: Icons.menu_book_outlined, title: 'Belajar & Mentoring', subtitle: 'Materi dan progres', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LearningScreen()))),
-                _Tile(icon: Icons.school_outlined, title: '4114 Academy', subtitle: 'Kelas dan pembelajaran', onTap: () => showInfo('4114 Academy', 'Modul Academy akan ditampilkan setelah endpoint konten HUB diaktifkan.')),
-                _Tile(icon: Icons.groups_outlined, title: 'Komunitas Saya', subtitle: 'Kelompok dan relasi', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CommunityScreen()))),
-                _Tile(icon: Icons.volunteer_activism_outlined, title: 'Pelayanan', subtitle: 'Panggilan dan tim', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MinistryScreen()))),
-                _Tile(icon: Icons.trending_up, title: 'Progres Pertumbuhan', subtitle: 'Langkah perjalanan 4114', onTap: () => showInfo('Progres Pertumbuhan', 'Ringkasan progres akan mengikuti data pertumbuhan dari HUB.')),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text('Arah Pertumbuhan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    SizedBox(height: 14),
-                    _Stage(label: 'DISCOVER', caption: 'Mengenal Kristus'),
-                    _Stage(label: 'BELONG', caption: 'Menjadi bagian keluarga'),
-                    _Stage(label: 'GROW', caption: 'Bertumbuh sebagai murid'),
-                    _Stage(label: 'SERVE', caption: 'Melayani dengan karunia'),
-                    _Stage(label: 'REACH & MULTIPLY', caption: 'Menjadi berkat dan memuridkan'),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Center(child: Text('GENETIC 4114 HUB · GBI JAGAKARSA', style: TextStyle(color: Colors.white38, fontSize: 10, letterSpacing: 1.1))),
-          ],
-        ),
-      ),
-    );
+  final api = ApiService(); Map<String,dynamic>? user; bool loading=true; String? error; int tab=0;
+  @override void initState(){super.initState();refresh();}
+  Future<void> refresh() async { setState((){loading=true;error=null;}); try { final u=await api.me(); if(mounted)setState(()=>user=u); } catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));} finally{if(mounted)setState(()=>loading=false);} }
+  Future<void> signOut() async { await api.logout(); if(!mounted)return; Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const LoginScreen()),(_)=>false); }
+  void openTab(int i){ if(i==0){setState(()=>tab=0);return;} final pages=<Widget>[const SizedBox(),const CommunityScreen(),const LearningScreen(),const _ChatHubScreen(),const ProfileScreen()]; Navigator.push(context,MaterialPageRoute(builder:(_)=>pages[i])); }
+  void info(String title,String text)=>showDialog<void>(context:context,builder:(_)=>AlertDialog(title:Text(title),content:Text(text),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Mengerti'))]));
+  @override Widget build(BuildContext context){final name=(user?['name']??'Teman GENETIC').toString();final first=name.trim().split(' ').first;final code=(user?['member_code']??'').toString();
+    return Scaffold(backgroundColor:geneticInk,body:SafeArea(child:RefreshIndicator(onRefresh:refresh,color:geneticPink,child:CustomScrollView(slivers:[
+      SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(20,12,20,8),child:Row(children:[Container(width:42,height:42,decoration:const BoxDecoration(shape:BoxShape.circle,gradient:LinearGradient(colors:[Color(0xFF35C7E8),Color(0xFF9B4DE8),Color(0xFFE65CA8)])),child:const Icon(Icons.bubble_chart_rounded,color:Colors.white,size:28)),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('GENETIC',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,letterSpacing:.5)),Text('Digital Community & Discipleship',style:TextStyle(fontSize:10,color:Colors.white60))])),IconButton(onPressed:signOut,icon:const Icon(Icons.logout_rounded),tooltip:'Keluar')]))),
+      SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(18,12,18,18),child:Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF5730A7),Color(0xFF251746),Color(0xFF17223C)]),borderRadius:BorderRadius.circular(28),border:Border.all(color:Colors.white.withValues(alpha:.12))),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('YOUR GROWTH JOURNEY',style:TextStyle(color:Color(0xFFE9B8FF),fontSize:10,letterSpacing:2,fontWeight:FontWeight.w800)),const SizedBox(height:12),Text('Hai, $first! 👋',style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),const SizedBox(height:5),Text(code.isEmpty?'Senang kamu ada di sini': 'Member ID  $code',style:const TextStyle(color:Colors.white70,fontSize:12)),const SizedBox(height:14),const Text('Ruang aman untuk terhubung, bertumbuh, dan menjadi berkat.',style:TextStyle(color:Colors.white70,height:1.4,fontSize:12)),if(error!=null)Text(error!,style:const TextStyle(color:Colors.orangeAccent,fontSize:11))]),const SizedBox(width:10),Container(width:88,height:110,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.09),borderRadius:BorderRadius.circular(24)),child:const Column(mainAxisAlignment:MainAxisAlignment.center,children:[CircleAvatar(radius:29,backgroundColor:Color(0xFFDBB6F5),child:Icon(Icons.face_3_rounded,color:Color(0xFF482477),size:38)),SizedBox(height:8),Text('Avatar kamu',style:TextStyle(fontSize:9,color:Colors.white70))]))])))),
+      SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(20,0,20,10),child:Row(children:[const Expanded(child:Text('Apa kabar hari ini?',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800))),TextButton(onPressed:refresh,child:const Text('Muat ulang'))]))),
+      SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:18),child:Row(children:[_MoodChip(icon:'😊',label:'Baik',color:const Color(0xFF55C88B),onTap:()=>info('Daily Pulse','Terima kasih sudah berbagi. Fitur pencatatan mood dan grafik 7 hari akan dihubungkan ke HUB pada tahap integrasi berikutnya.')), _MoodChip(icon:'😐',label:'Biasa',color:const Color(0xFFF3B64C),onTap:()=>info('Daily Pulse','Fitur pencatatan mood akan dihubungkan ke HUB.')), _MoodChip(icon:'😟',label:'Berat',color:const Color(0xFF69A8F4),onTap:()=>info('Daily Pulse','Jika sedang berat, kamu tidak harus menghadapinya sendirian. Hubungi mentor atau tim care.')), _MoodChip(icon:'🙏',label:'Butuh dukungan',color:geneticPink,onTap:()=>info('Butuh dukungan','Kanal permintaan dukungan akan terhubung dengan tim care setelah backend dan alur privasinya disiapkan.'))]))),
+      SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(20,22,20,10),child:const Text('Ruang GENETIC',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)))),
+      SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverGrid(delegate:SliverChildListDelegate([
+        _Feature(icon:Icons.groups_rounded,title:'My Circle',subtitle:'Komunitas & persahabatan',color:const Color(0xFF9C68F5),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CommunityScreen()))),
+        _Feature(icon:Icons.favorite_rounded,title:'My Mentor',subtitle:'Pendampingan pribadi',color:geneticPink,onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LearningScreen()))),
+        _Feature(icon:Icons.auto_stories_rounded,title:'My Journey',subtitle:'Renungan & tantangan',color:const Color(0xFF35B99B),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LearningScreen()))),
+        _Feature(icon:Icons.school_rounded,title:'4114 Academy',subtitle:'Kelas & pelatihan',color:const Color(0xFFFFB347),onTap:()=>info('4114 Academy','Tampilan Academy akan mengambil data dari academy_courses dan academy_enrollments. Endpoint API belum tersedia di aplikasi saat ini.')),
+        _Feature(icon:Icons.bolt_rounded,title:'My Impact',subtitle:'Pelayanan & proyek nyata',color:const Color(0xFFB17BF2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MinistryScreen()))),
+        _Feature(icon:Icons.forum_rounded,title:'My People',subtitle:'Chat & relasi',color:const Color(0xFF4BA8E8),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const _ChatHubScreen()))),
+        _Feature(icon:Icons.masks_rounded,title:'Kanal Anonim',subtitle:'Tanya, curhat, atau lapor',color:const Color(0xFF9B72ED),onTap:()=>info('Kanal Anonim','Kanal ini membutuhkan backend khusus, pembatasan akses, dan perlindungan identitas. Belum aktif untuk pengiriman pesan.')),
+        _Feature(icon:Icons.insights_rounded,title:'Daily Pulse',subtitle:'Cek mood & dukungan',color:const Color(0xFFE85DAB),onTap:()=>info('Daily Pulse','Pencatatan mood dan riwayat 7 hari akan diaktifkan setelah endpoint penyimpanan tersedia.')),
+      ]),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,mainAxisSpacing:11,crossAxisSpacing:11,childAspectRatio:1.28))),
+      SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(18,20,18,10),child:Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:geneticSurface,borderRadius:BorderRadius.circular(22)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Arah Pertumbuhan',style:TextStyle(fontWeight:FontWeight.w800,fontSize:16)),const SizedBox(height:15),const _Stage(label:'DISCOVER',caption:'Mengenal Kristus',progress:.2),const _Stage(label:'BELONG',caption:'Menjadi bagian keluarga',progress:.4),const _Stage(label:'GROW',caption:'Bertumbuh sebagai murid',progress:.6),const _Stage(label:'SERVE',caption:'Melayani dengan karunia',progress:.8),const _Stage(label:'REACH',caption:'Menjadi berkat dan memuridkan',progress:1)])))),
+      SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(20,12,20,26),child:Text(loading?'Memuat profil...':'GENETIC 4114 HUB · GROW TOGETHER',textAlign:TextAlign.center,style:const TextStyle(color:Colors.white38,fontSize:10,letterSpacing:1.2))))
+    ]))),bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:openTab,destinations:const [NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Home'),NavigationDestination(icon:Icon(Icons.groups_outlined),selectedIcon:Icon(Icons.groups),label:'Circle'),NavigationDestination(icon:Icon(Icons.route_outlined),selectedIcon:Icon(Icons.route),label:'Journey'),NavigationDestination(icon:Icon(Icons.chat_bubble_outline),selectedIcon:Icon(Icons.chat_bubble),label:'Chat'),NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Saya')]));
   }
 }
 
-class _Tile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  const _Tile({required this.icon, required this.title, required this.subtitle, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(18),
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(15),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Icon(icon, color: const Color(0xFFD5B36A), size: 27),
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 11)),
-            ]),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _Stage extends StatelessWidget {
-  final String label;
-  final String caption;
-  const _Stage({required this.label, required this.caption});
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(children: [
-      const Icon(Icons.circle, size: 8, color: Color(0xFFD5B36A)),
-      const SizedBox(width: 10),
-      SizedBox(width: 142, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
-      Expanded(child: Text(caption, style: const TextStyle(color: Colors.white60, fontSize: 12))),
-    ]),
-  );
-}
+class _MoodChip extends StatelessWidget{final String icon,label;final Color color;final VoidCallback onTap;const _MoodChip({required this.icon,required this.label,required this.color,required this.onTap});@override Widget build(BuildContext context)=>Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(15),child:Container(padding:const EdgeInsets.symmetric(vertical:11,horizontal:2),decoration:BoxDecoration(color:color.withValues(alpha:.12),borderRadius:BorderRadius.circular(15),border:Border.all(color:color.withValues(alpha:.28))),child:Column(children:[Text(icon,style:const TextStyle(fontSize:20)),const SizedBox(height:4),Text(label,textAlign:TextAlign.center,style:const TextStyle(fontSize:9,fontWeight:FontWeight.w700))])))));}
+class _Feature extends StatelessWidget{final IconData icon;final String title,subtitle;final Color color;final VoidCallback onTap;const _Feature({required this.icon,required this.title,required this.subtitle,required this.color,required this.onTap});@override Widget build(BuildContext context)=>Material(color:geneticSurface,borderRadius:BorderRadius.circular(20),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(20),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Icon(icon,color:color,size:28),Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:14)),const SizedBox(height:3),Text(subtitle,style:const TextStyle(color:Colors.white60,fontSize:10))])]))));}
+class _Stage extends StatelessWidget{final String label,caption;final double progress;const _Stage({required this.label,required this.caption,required this.progress});@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(children:[SizedBox(width:76,child:Text(label,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:10,color:Color(0xFFC7A4FF)))),Expanded(child:Text(caption,style:const TextStyle(fontSize:11,color:Colors.white70))),const SizedBox(width:8),SizedBox(width:54,child:ClipRRect(borderRadius:BorderRadius.circular(8),child:LinearProgressIndicator(value:progress,minHeight:5,backgroundColor:Colors.white12,color:geneticPink)))]));}
+class _ChatHubScreen extends StatelessWidget{const _ChatHubScreen();@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('My People')),body:Center(child:Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.forum_rounded,size:54,color:geneticPink),const SizedBox(height:16),const Text('Percakapan yang bermakna dimulai di sini',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800),textAlign:TextAlign.center),const SizedBox(height:8),const Text('Fitur chat pribadi dan grup memerlukan layanan pesan serta aturan privasi tersendiri. Tampilan ini belum mengirim atau menyimpan pesan.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white60,height:1.5)),const SizedBox(height:16),OutlinedButton(onPressed:()=>Navigator.pop(context),child:const Text('Kembali'))]))));}
