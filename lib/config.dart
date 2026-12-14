@@ -2,5 +2,5 @@
 /// Contoh: https://4114.gbijagakarsa.com
 class AppConfig {
   static const String apiBaseUrl = 'https://4114.gbijagakarsa.com/api/mobile.php';
-  static const String appName = 'GENETIC 4114';
+  static const String appName = 'GENETIC 4114 Mobile';
 }

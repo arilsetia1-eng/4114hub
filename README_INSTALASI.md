@@ -1,4 +1,4 @@
-# GENETIC 4114 Android
+# GENETIC 4114 Mobile
 
 ## Persyaratan
 - Flutter stable (Dart SDK sesuai batas pada `pubspec.yaml`).

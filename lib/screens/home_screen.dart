@@ -64,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('GENETIC 4114 Movement'),
+        title: const Text('GENETIC 4114 Mobile'),
         actions: [IconButton(onPressed: signOut, tooltip: 'Keluar', icon: const Icon(Icons.logout))],
       ),
       body: RefreshIndicator(

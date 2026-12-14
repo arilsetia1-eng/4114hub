@@ -118,7 +118,7 @@ class ApiService {
       body: {
         'login_id': loginId.trim(),
         'password': password,
-        'device_name': 'GENETIC 4114 Android',
+        'device_name': 'GENETIC 4114 Mobile',
       },
     );
 
