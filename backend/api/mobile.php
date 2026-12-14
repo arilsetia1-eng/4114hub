@@ -54,6 +54,52 @@ try {
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET'; $body = api_body();
     $action = (string)($_GET['action'] ?? $body['action'] ?? '');
 
+    // PUBLIC REGISTRATION: creates one pending member record in the existing HUB database.
+    if ($action === 'register' && $method === 'POST') {
+        $name = trim((string)($body['full_name'] ?? ''));
+        $email = strtolower(trim((string)($body['email'] ?? '')));
+        $phone = trim((string)($body['phone'] ?? ''));
+        $password = (string)($body['password'] ?? '');
+        if ($name === '' || mb_strlen($name) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL) || $phone === '' || mb_strlen($phone) > 40 || strlen($password) < 10) {
+            api_json(422, ['success'=>false,'message'=>'Lengkapi nama, email valid, nomor WhatsApp, dan password minimal 10 karakter.']);
+        }
+        try {
+            $pdo->beginTransaction();
+            // A matching name is treated as an existing member; do not create a second identity.
+            $q = $pdo->prepare('SELECT id FROM members WHERE LOWER(TRIM(full_name)) = LOWER(TRIM(?)) LIMIT 1 FOR UPDATE');
+            $q->execute([$name]);
+            if ($q->fetchColumn()) {
+                $pdo->rollBack();
+                api_json(409, ['success'=>false,'code'=>'MEMBER_NAME_EXISTS','message'=>'Nama ini sudah terdaftar sebagai anggota GENETIC 4114. Silakan login atau hubungi administrator untuk bantuan akses akun.']);
+            }
+            $q = $pdo->prepare('SELECT id FROM members WHERE LOWER(email)=? LIMIT 1');
+            $q->execute([$email]);
+            $q2 = $pdo->prepare('SELECT id FROM users WHERE LOWER(email)=? LIMIT 1');
+            $q2->execute([$email]);
+            if ($q->fetchColumn() || $q2->fetchColumn()) {
+                $pdo->rollBack();
+                api_json(409, ['success'=>false,'code'=>'EMAIL_EXISTS','message'=>'Email sudah digunakan. Silakan login atau gunakan email lain.']);
+            }
+            $q = $pdo->prepare('SELECT id FROM members WHERE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone,"+","")," ",""),"-",""),"(",""),")","") = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(?,"+","")," ",""),"-",""),"(",""),")","") LIMIT 1');
+            $q->execute([$phone]);
+            if ($q->fetchColumn()) {
+                $pdo->rollBack();
+                api_json(409, ['success'=>false,'code'=>'PHONE_EXISTS','message'=>'Nomor WhatsApp sudah tercatat. Silakan login atau hubungi administrator untuk verifikasi.']);
+            }
+            $q = $pdo->prepare("INSERT INTO members(member_code,full_name,email,phone,membership_status,created_at) VALUES(?,?,?,?, 'pending',NOW())");
+            $q->execute([member_code($pdo), $name, $email, $phone]);
+            $memberId = (int)$pdo->lastInsertId();
+            $q = $pdo->prepare("INSERT INTO users(member_id,email,password_hash,role,status,created_at) VALUES(?,?,?,'member','active',NOW())");
+            $q->execute([$memberId, $email, password_hash($password, PASSWORD_DEFAULT)]);
+            $pdo->commit();
+            api_json(201, ['success'=>true,'message'=>'Pendaftaran diterima. Status keanggotaan menunggu verifikasi pengurus. Silakan login setelah mendapat persetujuan.']);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error_log('GENETIC Mobile registration: '.$e->getMessage());
+            api_json(500, ['success'=>false,'message'=>'Pendaftaran belum dapat diproses. Periksa kembali data atau hubungi administrator.']);
+        }
+    }
+
     if ($action === 'login' && $method === 'POST') {
         $login = trim((string)($body['login_id'] ?? '')); $password = (string)($body['password'] ?? '');
         if ($login === '' || $password === '') api_json(422, ['success'=>false,'message'=>'Identitas login dan kata sandi wajib diisi.']);
@@ -149,7 +195,7 @@ try {
         $token=api_bearer_token(); $q=$pdo->prepare('UPDATE mobile_tokens SET revoked_at=NOW() WHERE token_hash=? AND revoked_at IS NULL');
         $q->execute([hash('sha256',$token)]); api_json(200,['success'=>true]);
     }
-    api_json(404,['success'=>false,'message'=>'Aksi API tidak dikenal.','available_actions'=>['POST login','GET me','GET dashboard','GET learning','GET community','GET ministry','POST logout']]);
+    api_json(404,['success'=>false,'message'=>'Aksi API tidak dikenal.','available_actions'=>['POST register','POST login','GET me','GET dashboard','GET learning','GET community','GET ministry','POST logout']]);
 } catch (Throwable $e) {
     error_log('GENETIC Mobile API [' . $action . ']: ' . $e->getMessage());
     api_json(500,['success'=>false,'message'=>'Terjadi kesalahan server pada aksi '.$action.'. Hubungi administrator HUB.']);
