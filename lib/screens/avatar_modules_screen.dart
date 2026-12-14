@@ -46,7 +46,76 @@ class _AvatarModuleScreenState extends State<AvatarModuleScreen> {
   Widget _mentor()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('My Mentor','Pendampingan pribadi yang aman, terarah, dan berkelanjutan.'),_card(const ListTile(leading:CircleAvatar(child:Icon(Icons.person)),title:Text('Mentor_EL'),subtitle:Text('Contoh percakapan · status online'),trailing:Icon(Icons.more_vert))),_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_bubble('Hai, Nova! Gimana kabarmu hari ini? Ada yang ingin kamu ceritakan?'),_bubble('Lagi cukup berat, Kak. Banyak tugas sekolah, soal kuliah dan masa depan.' ,mine:true),_bubble('Terima kasih sudah cerita. Kamu tidak sendirian, ya. Kita bisa bahas pelan-pelan. Kalau butuh bantuan lebih lanjut, aku bisa jadwalkan ngobrol lebih mendalam dengan tim care.') ])),TextField(controller:message,decoration:InputDecoration(hintText:'Tulis pesan...',filled:true,fillColor:geneticSurface,suffixIcon:IconButton(icon:const Icon(Icons.send,color:geneticPink),onPressed:()=>_notice('Pesan belum dikirim. Integrasi chat aman dengan mentor perlu diaktifkan.'))))]);
   Widget _bubble(String text,{bool mine=false})=>Align(alignment:mine?Alignment.centerRight:Alignment.centerLeft,child:Container(margin:const EdgeInsets.only(bottom:9),padding:const EdgeInsets.all(13),constraints:const BoxConstraints(maxWidth:300),decoration:BoxDecoration(color:mine?geneticPurple:const Color(0xFF34294B),borderRadius:BorderRadius.circular(16)),child:Text(text,style:const TextStyle(height:1.4))));
   Widget _anonymous()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('Kanal Anonim & Laporan','Sampaikan pertanyaan, pergumulan, atau laporan keamanan secara terlindungi.'),Wrap(spacing:8,children:[ChoiceChip(label:const Text('Tanya / Curhat Anonim'),selected:channel=='Tanya / Curhat Anonim',onSelected:(_)=>setState(()=>channel='Tanya / Curhat Anonim')),ChoiceChip(label:const Text('Lapor (Keamanan)'),selected:channel=='Lapor (Keamanan)',onSelected:(_)=>setState(()=>channel='Lapor (Keamanan'))]),const SizedBox(height:12),_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(channel,style:const TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:10),TextField(controller:report,maxLines:5,decoration:const InputDecoration(hintText:'Ceritakan apa yang kamu rasakan atau peristiwa yang ingin dilaporkan...',filled:true)),SwitchListTile(contentPadding:EdgeInsets.zero,value:anonymous,onChanged:(v)=>setState(()=>anonymous=v),title:const Text('Kirim secara anonim'),subtitle:const Text('Identitas hanya dapat diakses petugas berwenang sesuai kebijakan perlindungan.'),),const Text('Kategori',style:TextStyle(fontWeight:FontWeight.bold)),Wrap(spacing:7,runSpacing:7,children:[for(final x in ['Pergumulan Pribadi','Kecemasan / Stres','Relasi & Keluarga','Iman & Kerohanian','Keamanan','Lainnya'])_tag(x)]),const SizedBox(height:12),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>_notice('Belum dikirim. Kanal ini memerlukan backend aman, SOP respons, dan kontrol akses tim care.'),icon:const Icon(Icons.send),label:const Text('Kirim Secara Aman')))])),const Text('Jangan gunakan kanal ini untuk keadaan yang mengancam nyawa atau membutuhkan pertolongan darurat segera. Hubungi layanan darurat setempat.',style:TextStyle(color:Colors.white54,fontSize:11))]);
-  Widget _pulse()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('Daily Pulse','Bagaimana keadaanmu hari ini? Tidak ada jawaban yang salah.'),_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Pilih kondisi hari ini',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:14),Wrap(spacing:8,runSpacing:8,children:[for(final x in ['Baik','Biasa','Berat','Butuh Dukungan'])ChoiceChip(label:Text(x),selected:mood==x,onSelected:(_)=>setState(()=>mood=x))]),const SizedBox(height:12),Text('Kondisi dipilih: $mood'),SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>_notice('Pilihan mood tersimpan sementara di layar ini. Riwayat dan grafik 7 hari perlu endpoint penyimpanan HUB.'),child:const Text('Simpan Daily Pulse')))])),_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Mood Journey · 7 Hari',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:15),SizedBox(height:115,child:Row(crossAxisAlignment:CrossAxisAlignment.end,mainAxisAlignment:MainAxisAlignment.spaceAround,children:[for(int i=0;i<7;i++)Column(mainAxisAlignment:MainAxisAlignment.end,children:[Container(width:23,height:[35,48,28,68,54,78,90][i].toDouble(),decoration:BoxDecoration(color:[geneticPink,geneticPurple,const Color(0xFF4D9DE0)][i%3],borderRadius:BorderRadius.circular(8))),const SizedBox(height:5),Text(['S','S','R','K','J','S','M'][i],style:const TextStyle(fontSize:10,color:Colors.white54))]))])),const Text('Grafik ini contoh visual. Data historis belum tersambung.')])]);
+  Widget _pulse() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _heading('Daily Pulse', 'Bagaimana keadaanmu hari ini? Tidak ada jawaban yang salah.'),
+      _card(Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Pilih kondisi hari ini', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final x in ['Baik', 'Biasa', 'Berat', 'Butuh Dukungan'])
+                ChoiceChip(
+                  label: Text(x),
+                  selected: mood == x,
+                  onSelected: (_) => setState(() => mood = x),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text('Kondisi dipilih: $mood'),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () => _notice('Pilihan mood tersimpan sementara di layar ini. Riwayat dan grafik 7 hari perlu endpoint penyimpanan HUB.'),
+              child: const Text('Simpan Daily Pulse'),
+            ),
+          ),
+        ],
+      )),
+      _card(Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Mood Journey · 7 Hari', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 15),
+          SizedBox(
+            height: 115,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                for (int i = 0; i < 7; i++)
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Container(
+                        width: 23,
+                        height: [35, 48, 28, 68, 54, 78, 90][i].toDouble(),
+                        decoration: BoxDecoration(
+                          color: [geneticPink, geneticPurple, const Color(0xFF4D9DE0)][i % 3],
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        ['S', 'S', 'R', 'K', 'J', 'S', 'M'][i],
+                        style: const TextStyle(fontSize: 10, color: Colors.white54),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          const Text('Grafik ini contoh visual. Data historis belum tersambung.'),
+        ],
+      )),
+    ],
+  );
   Widget _care()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('Tim Care & Respons Darurat','Pendampingan yang menghormati privasi, keselamatan, dan kebutuhan setiap orang.'),_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[for(final s in ['Tim pendamping pastoral, konselor, psikolog partner, dan mentor terlatih','Menangani laporan dan permintaan bantuan','Respons cepat untuk situasi darurat','Rujukan ke profesional bila diperlukan','Kerahasiaan, keamanan, dan perlindungan pengguna'])Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.check_circle,color:Color(0xFF52C58B),size:18),const SizedBox(width:9),Expanded(child:Text(s))]))])),Container(width:double.infinity,padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:const Color(0xFFB52C63),borderRadius:BorderRadius.circular(20)),child:Column(children:[const Icon(Icons.call,size:34),const SizedBox(height:8),const Text('BUTUH BANTUAN SEGERA?',style:TextStyle(fontWeight:FontWeight.w900,fontSize:17)),const Text('Hubungi Tim Care Sekarang'),const SizedBox(height:10),FilledButton(onPressed:()=>_notice('Tombol ini belum melakukan panggilan. Nomor resmi Tim Care perlu ditetapkan oleh administrator.'),style:FilledButton.styleFrom(backgroundColor:Colors.white,foregroundColor:const Color(0xFF9B1E52)),child:const Text('Hubungi Tim Care'))])),const SizedBox(height:12),GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:2.6,children:[for(final x in ['Chat Cepat','Konseling Online','Jadwal Konseling','Rujukan Profesional'])Card(color:geneticSurface,child:Center(child:Text(x,textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:12))))])]);
   Widget _journey()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('My Journey','Engagement Journey tanpa tekanan. Ambil langkah sesuai kesiapanmu.'),for(final x in [['OBSERVE','Melihat dan mengenal (boleh hanya membaca)','visibility'],['REACT','Mulai merespons (emoji, komentar singkat)','favorite'],['CONNECT','Mulai berkenalan (ikut diskusi & kegiatan)','groups'],['SHARE','Mulai percaya (berbagi cerita sukarela)','forum'],['CONTRIBUTE','Mulai mengambil bagian (melayani & berkolaborasi)','volunteer_activism']])_card(ListTile(leading:const Icon(Icons.circle,color:Color(0xFFC8A0FF)),title:Text(x[0],style:const TextStyle(fontWeight:FontWeight.w900)),subtitle:Text(x[1]))),_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Arah Pertumbuhan 4114',style:TextStyle(fontWeight:FontWeight.bold)),for(final x in ['DISCOVER · Mengenal Kristus','BELONG · Menjadi bagian keluarga','GROW · Bertumbuh sebagai murid','SERVE · Melayani dengan karunia','REACH · Menjadi berkat'])Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Text(x))]))]);
   Widget _academy()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('4114 Academy','Kelas, pelatihan, dan proses memperlengkapi setiap anggota.'),for(final x in ['Kelas Dasar Pemuridan','Kepemimpinan & Karakter','Pelayanan dan Karunia','Keterampilan Digital & Dampak'])_card(ListTile(leading:const Icon(Icons.school,color:Color(0xFFFFC66D)),title:Text(x),subtitle:const Text('Informasi kelas dan pendaftaran akan mengikuti data HUB'),trailing:const Icon(Icons.chevron_right))),_tag('Katalog contoh desain · belum mengambil kelas aktual dari API')]);

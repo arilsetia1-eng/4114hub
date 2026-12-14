@@ -3,7 +3,6 @@ import '../app_theme.dart';
 import '../services/api_service.dart';
 import 'community_screen.dart';
 import 'learning_screen.dart';
-import 'ministry_screen.dart';
 import 'profile_screen.dart';
 import 'login_screen.dart';
 import 'avatar_modules_screen.dart';
@@ -19,7 +18,71 @@ class _HomeScreenState extends State<HomeScreen> {
  @override Widget build(BuildContext context){final name=(user?['name']??'Teman GENETIC').toString();final first=name.trim().isEmpty?'Teman':name.trim().split(' ').first;final code=(user?['member_code']??'').toString();
  return Scaffold(backgroundColor:geneticInk,body:SafeArea(child:RefreshIndicator(onRefresh:refresh,color:geneticPink,child:CustomScrollView(slivers:[
  SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(18,10,18,12),child:Row(children:[Container(width:43,height:43,decoration:const BoxDecoration(shape:BoxShape.circle,gradient:LinearGradient(colors:[Color(0xFF35C7E8),Color(0xFF9B4DE8),Color(0xFFE65CA8)])),child:const Icon(Icons.auto_awesome,color:Colors.white,size:27)),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('GENETIC',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,letterSpacing:.5)),Text('Digital Community & Discipleship',style:TextStyle(fontSize:10,color:Colors.white60))])),IconButton(onPressed:()=>open('Buat Avatar'),icon:const Icon(Icons.face_retouching_natural),tooltip:'Avatar'),IconButton(onPressed:signOut,icon:const Icon(Icons.logout_rounded),tooltip:'Keluar')]))),
- SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(16,4,16,16),child:Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF5932A8),Color(0xFF251746),Color(0xFF17223C)]),borderRadius:BorderRadius.circular(27),border:Border.all(color:Colors.white12)),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('YOUR GROWTH JOURNEY',style:TextStyle(color:Color(0xFFE9B8FF),fontSize:10,letterSpacing:2,fontWeight:FontWeight.w800)),const SizedBox(height:10),Text('Hai, $first! 👋',style:const TextStyle(fontSize:24,fontWeight:FontWeight.w900)),const SizedBox(height:4),Text(code.isEmpty?'Senang kamu ada di sini':'Member ID  $code',style:const TextStyle(color:Colors.white70,fontSize:11)),const SizedBox(height:12),const Text('Ruang aman untuk terhubung, bercerita, bertumbuh, dan tidak sendirian.',style:TextStyle(color:Colors.white70,height:1.4,fontSize:12))]),const SizedBox(width:12),InkWell(onTap:()=>open('Buat Avatar'),child:Container(width:88,height:112,decoration:BoxDecoration(color:Colors.white10,borderRadius:BorderRadius.circular(22)),child:const Column(mainAxisAlignment:MainAxisAlignment.center,children:[CircleAvatar(radius:29,backgroundColor:Color(0xFFDBB6F5),child:Icon(Icons.face_3_rounded,color:Color(0xFF482477),size:38)),SizedBox(height:8),Text('Buat Avatar',style:TextStyle(fontSize:9,color:Colors.white70))])))])))),
+ SliverToBoxAdapter(
+   child: Padding(
+     padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+     child: Container(
+       padding: const EdgeInsets.all(18),
+       decoration: BoxDecoration(
+         gradient: const LinearGradient(
+           begin: Alignment.topLeft,
+           end: Alignment.bottomRight,
+           colors: [Color(0xFF5932A8), Color(0xFF251746), Color(0xFF17223C)],
+         ),
+         borderRadius: BorderRadius.circular(27),
+         border: Border.all(color: Colors.white12),
+       ),
+       child: Row(
+         children: [
+           Expanded(
+             child: Column(
+               crossAxisAlignment: CrossAxisAlignment.start,
+               children: [
+                 const Text(
+                   'YOUR GROWTH JOURNEY',
+                   style: TextStyle(color: Color(0xFFE9B8FF), fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w800),
+                 ),
+                 const SizedBox(height: 10),
+                 Text('Hai, $first! 👋', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+                 const SizedBox(height: 4),
+                 Text(
+                   code.isEmpty ? 'Senang kamu ada di sini' : 'Member ID  $code',
+                   style: const TextStyle(color: Colors.white70, fontSize: 11),
+                 ),
+                 const SizedBox(height: 12),
+                 const Text(
+                   'Ruang aman untuk terhubung, bercerita, bertumbuh, dan tidak sendirian.',
+                   style: TextStyle(color: Colors.white70, height: 1.4, fontSize: 12),
+                 ),
+               ],
+             ),
+           ),
+           const SizedBox(width: 12),
+           InkWell(
+             onTap: () => open('Buat Avatar'),
+             child: Container(
+               width: 88,
+               height: 112,
+               decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(22)),
+               child: const Column(
+                 mainAxisAlignment: MainAxisAlignment.center,
+                 children: [
+                   CircleAvatar(
+                     radius: 29,
+                     backgroundColor: Color(0xFFDBB6F5),
+                     child: Icon(Icons.face_3_rounded, color: Color(0xFF482477), size: 38),
+                   ),
+                   SizedBox(height: 8),
+                   Text('Buat Avatar', style: TextStyle(fontSize: 9, color: Colors.white70)),
+                 ],
+               ),
+             ),
+           ),
+         ],
+       ),
+     ),
+   ),
+ ),
  SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(18,0,18,9),child:Row(children:[const Expanded(child:Text('Hai, bagaimana keadaanmu hari ini?',style:TextStyle(fontSize:16,fontWeight:FontWeight.w800))),TextButton(onPressed:refresh,child:const Text('Refresh'))]))),
  SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Row(children:[_Mood(icon:'😊',label:'Baik',color:const Color(0xFF55C88B),selected:mood=='Baik',tap:()=>setState(()=>mood='Baik')),_Mood(icon:'😐',label:'Biasa',color:const Color(0xFFF3B64C),selected:mood=='Biasa',tap:()=>setState(()=>mood='Biasa')),_Mood(icon:'😟',label:'Berat',color:const Color(0xFF69A8F4),selected:mood=='Berat',tap:()=>setState(()=>mood='Berat')),_Mood(icon:'🙏',label:'Butuh dukungan',color:geneticPink,selected:mood=='Butuh dukungan',tap:()=>open('Tim Care'))]))),
  SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(18,20,18,10),child:const Text('Ruang GENETIC',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)))),
