@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import 'home_screen.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -166,6 +167,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                   'MASUK',
                                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
                                 ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Center(
+                        child: TextButton(
+                          onPressed: busy ? null : () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                          ),
+                          child: const Text(
+                            'Belum punya akun? DAFTAR MEMBER BARU',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Color(0xFFE7C36F), fontWeight: FontWeight.w800),
+                          ),
                         ),
                       ),
                     ],

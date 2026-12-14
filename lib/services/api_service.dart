@@ -103,6 +103,26 @@ class ApiService {
     }
   }
 
+  // PENDAFTARAN MEMBER BARU (tanpa token login)
+  Future<void> register({
+    required String fullName,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    await _request(
+      'register',
+      method: 'POST',
+      auth: false,
+      body: {
+        'full_name': fullName.trim(),
+        'email': email.trim().toLowerCase(),
+        'phone': phone.trim(),
+        'password': password,
+      },
+    );
+  }
+
   // LOGIN
   Future<Map<String, dynamic>> login(
     String loginId,
