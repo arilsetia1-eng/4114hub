@@ -121,3 +121,14 @@ CREATE TABLE IF NOT EXISTS g4114_mobile_audit_logs (
  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  KEY idx_audit_actor(actor_user_id,created_at), KEY idx_audit_object(object_type,object_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- AI CARE CHAT: private member conversation history. Access is scoped by member_id.
+CREATE TABLE IF NOT EXISTS g4114_mobile_care_chat_messages (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ member_id BIGINT UNSIGNED NOT NULL,
+ sender_type ENUM('member','care_bot','care_team') NOT NULL,
+ body TEXT NOT NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ KEY idx_care_chat_member(member_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

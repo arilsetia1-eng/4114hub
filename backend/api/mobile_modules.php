@@ -127,7 +127,73 @@ if ($action === 'mentor_messages' && $method === 'POST') {
     api_json(200,['success'=>true,'ai_ready'=>true,'message_id'=>$memberMessageId,'reply'=>$reply,'mentor'=>$isTico?'TICO':'GENI','message'=>'Pesan dan balasan tersimpan.']);
 }
 
+// AI CARE CHAT. Messages are private to the authenticated member.
+if ($action === 'care_chat_history' && $method === 'GET') {
+    $needMember();
+    $q=$pdo->prepare("SELECT id,'member' AS sender_type,body,created_at FROM g4114_mobile_care_chat_messages WHERE member_id=? AND sender_type='member' ORDER BY id DESC LIMIT 150");
+    $q->execute([$memberId]); $rows=array_reverse($q->fetchAll(PDO::FETCH_ASSOC));
+    // Retrieve all sender types in chronological order.
+    $q=$pdo->prepare("SELECT id,sender_type,body,created_at FROM g4114_mobile_care_chat_messages WHERE member_id=? ORDER BY id ASC LIMIT 300");
+    $q->execute([$memberId]);
+    api_json(200,['success'=>true,'thread_id'=>$memberId,'items'=>$q->fetchAll(PDO::FETCH_ASSOC)]);
+}
+if ($action === 'care_chat_send' && $method === 'POST') {
+    $needMember(); $thread=(int)($body['thread_id']??0); $text=$cleanText($body['body']??'',4000);
+    if($thread!==$memberId) api_json(403,['success'=>false,'message'=>'Percakapan tidak ditemukan atau akses ditolak.']);
+    if($text==='') api_json(422,['success'=>false,'message'=>'Pesan tidak boleh kosong.']);
+    $q=$pdo->prepare("INSERT INTO g4114_mobile_care_chat_messages(member_id,sender_type,body,created_at) VALUES(?,'member',?,NOW())");
+    $q->execute([$memberId,$text]);
+    $risk=(bool)preg_match('/(bunuh diri|mengakhiri hidup|ingin mati|menyakiti diri|melukai diri|tidak aman|ancam.{0,20}keselamatan)/iu',$text);
+    if($risk){
+        $q=$pdo->prepare("INSERT INTO g4114_mobile_care_requests(member_id,category,description,urgency,is_anonymous,status,created_at) VALUES(?,'Risiko keselamatan',?,'emergency',0,'open',NOW())");
+        $q->execute([$memberId,mb_substr($text,0,4000)]);
+        $reply='Terima kasih sudah memberi tahu. Keselamatanmu yang utama. AI Care bukan layanan darurat dan tidak dapat menggantikan bantuan manusia. Segera hubungi orang tepercaya yang bisa mendampingimu secara langsung dan layanan darurat setempat. Pesan ini telah ditandai untuk perhatian Tim Care.';
+    } else {
+        $reply='Terima kasih sudah bercerita. Aku bisa membantu mendengarkan dan mengarahkan langkah awal, tetapi bukan pengganti psikolog atau pendamping manusia. Apa hal yang paling berat kamu rasakan saat ini? Jika kamu membutuhkan bantuan pribadi, gunakan menu Tim Care untuk menghubungi pendamping.';
+    }
+    $q=$pdo->prepare("INSERT INTO g4114_mobile_care_chat_messages(member_id,sender_type,body,created_at) VALUES(?,'care_bot',?,NOW())");
+    $q->execute([$memberId,$reply]);
+    api_json(200,['success'=>true,'escalated'=>$risk,'reply'=>$reply,'message'=>'Pesan tersimpan.']);
+}
+
 // PROFESSIONAL PSYCHOLOGIST directory and booking requests.
+if ($action === 'psychologist_admin_list' && $method === 'GET') {
+    if(!$isAdmin) api_json(403,['success'=>false,'message'=>'Akses khusus administrator.']);
+    $q=$pdo->query("SELECT id,display_name,specialties,credentials,license_number,bio,consultation_mode,verified_at,status,created_at FROM g4114_mobile_psychologists ORDER BY FIELD(status,'pending','active','inactive'),created_at DESC");
+    api_json(200,['success'=>true,'items'=>$q->fetchAll(PDO::FETCH_ASSOC)]);
+}
+if ($action === 'psychologist_add' && $method === 'POST') {
+    if(!$isAdmin) api_json(403,['success'=>false,'message'=>'Akses khusus administrator.']);
+    $name=$cleanText($body['display_name']??'',150); $specialties=$cleanText($body['specialties']??'',500);
+    $credentials=$cleanText($body['credentials']??'',255); $license=$cleanText($body['license_number']??'',100);
+    if($name===''||$specialties===''||$credentials===''||$license==='') api_json(422,['success'=>false,'message'=>'Nama, spesialisasi, kredensial, dan nomor izin wajib diisi.']);
+    try {
+      $q=$pdo->prepare("INSERT INTO g4114_mobile_psychologists(display_name,specialties,credentials,license_number,status,created_at) VALUES(?,?,?,?, 'pending',NOW())");
+      $q->execute([$name,$specialties,$credentials,$license]);
+    } catch(PDOException $e) {
+      if((string)$e->getCode()==='23000') api_json(409,['success'=>false,'message'=>'Nomor izin sudah terdaftar.']);
+      throw $e;
+    }
+    api_json(201,['success'=>true,'message'=>'Data psikolog disimpan dengan status pending.','psychologist_id'=>(int)$pdo->lastInsertId()]);
+}
+if ($action === 'psychologist_verify' && $method === 'POST') {
+    if(!$isAdmin) api_json(403,['success'=>false,'message'=>'Akses khusus administrator.']);
+    $id=(int)($body['psychologist_id']??0); $verified=!empty($body['verified']);
+    if($id<1) api_json(422,['success'=>false,'message'=>'ID psikolog tidak valid.']);
+    $q=$pdo->prepare("UPDATE g4114_mobile_psychologists SET verified_at=?,status=? WHERE id=?");
+    $q->execute([$verified?date('Y-m-d H:i:s'):null,$verified?'active':'pending',$id]);
+    if(!$q->rowCount()) { $check=$pdo->prepare("SELECT id FROM g4114_mobile_psychologists WHERE id=?");$check->execute([$id]);if(!$check->fetchColumn())api_json(404,['success'=>false,'message'=>'Psikolog tidak ditemukan.']); }
+    api_json(200,['success'=>true,'message'=>$verified?'Psikolog diverifikasi dan diaktifkan.':'Verifikasi psikolog dibatalkan.']);
+}
+if ($action === 'psychologist_bookings' && $method === 'GET') {
+    if($isAdmin) {
+      $q=$pdo->query("SELECT b.id,b.member_id,b.psychologist_id,b.preferred_at,b.mode,b.reason,b.status,b.created_at,p.display_name FROM g4114_mobile_psychologist_bookings b JOIN g4114_mobile_psychologists p ON p.id=b.psychologist_id ORDER BY b.created_at DESC LIMIT 200");
+    } else {
+      $needMember(); $q=$pdo->prepare("SELECT b.id,b.member_id,b.psychologist_id,b.preferred_at,b.mode,b.reason,b.status,b.created_at,p.display_name FROM g4114_mobile_psychologist_bookings b JOIN g4114_mobile_psychologists p ON p.id=b.psychologist_id WHERE b.member_id=? ORDER BY b.created_at DESC LIMIT 100");$q->execute([$memberId]);
+    }
+    api_json(200,['success'=>true,'items'=>$q->fetchAll(PDO::FETCH_ASSOC)]);
+}
+
 if ($action === 'psychologists' && $method === 'GET') {
     $q=$pdo->query("SELECT id,display_name,specialties,credentials,license_number,bio,consultation_mode FROM g4114_mobile_psychologists WHERE verified_at IS NOT NULL AND status='active' ORDER BY display_name");api_json(200,['success'=>true,'items'=>$q->fetchAll(PDO::FETCH_ASSOC)]);
 }
