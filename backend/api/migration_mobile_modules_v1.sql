@@ -121,3 +121,58 @@ CREATE TABLE IF NOT EXISTS g4114_mobile_audit_logs (
  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  KEY idx_audit_actor(actor_user_id,created_at), KEY idx_audit_object(object_type,object_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Additional persistence for member avatar, impact portfolio and AI Care conversations.
+CREATE TABLE IF NOT EXISTS g4114_mobile_member_profiles (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ member_id BIGINT UNSIGNED NOT NULL,
+ avatar_style VARCHAR(30) NOT NULL DEFAULT '3d',
+ avatar_gender VARCHAR(20) NOT NULL DEFAULT 'neutral',
+ avatar_skin VARCHAR(20) NOT NULL DEFAULT 'medium',
+ avatar_hair VARCHAR(30) NOT NULL DEFAULT 'default',
+ avatar_outfit VARCHAR(30) NOT NULL DEFAULT 'default',
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_mobile_profile_member(member_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS g4114_mobile_impact_projects (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ member_id BIGINT UNSIGNED NOT NULL,
+ title VARCHAR(150) NOT NULL,
+ description TEXT NOT NULL,
+ category VARCHAR(80) NOT NULL DEFAULT 'Inisiatif',
+ status ENUM('submitted','reviewed','approved','completed','archived') NOT NULL DEFAULT 'submitted',
+ impact_summary VARCHAR(1000) NULL,
+ reviewed_by BIGINT UNSIGNED NULL,
+ reviewed_at DATETIME NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ KEY idx_impact_member(member_id,created_at), KEY idx_impact_status(status,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS g4114_mobile_care_threads (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ member_id BIGINT UNSIGNED NOT NULL,
+ status ENUM('open','referred','closed') NOT NULL DEFAULT 'open',
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ KEY idx_care_thread_member(member_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS g4114_mobile_care_messages (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ thread_id BIGINT UNSIGNED NOT NULL,
+ sender_type ENUM('member','care_ai','human') NOT NULL,
+ body TEXT NOT NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ KEY idx_care_message_thread(thread_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS g4114_mobile_space_reactions (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ post_id BIGINT UNSIGNED NOT NULL,
+ member_id BIGINT UNSIGNED NOT NULL,
+ reaction VARCHAR(20) NOT NULL DEFAULT 'support',
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_space_reaction(post_id,member_id),
+ KEY idx_space_reaction_post(post_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

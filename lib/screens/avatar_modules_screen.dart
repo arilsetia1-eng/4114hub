@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import '../app_theme.dart';
+import '../services/api_service.dart';
 import 'mentor_chat_screen.dart';
+import 'learning_screen.dart';
+import 'care_chat_screen.dart';
+import 'psychology_screen.dart';
+import 'circle_chat_screen.dart';
 
 class AvatarModuleScreen extends StatefulWidget {
   final String module;
@@ -9,129 +14,82 @@ class AvatarModuleScreen extends StatefulWidget {
 }
 
 class _AvatarModuleScreenState extends State<AvatarModuleScreen> {
-  String mood = 'Baik';
-  String channel = 'Tanya / Curhat Anonim';
-  String circleFilter = 'Komunitas';
-  String spaceFilter = 'Semua';
-  String avatarTab = 'Wajah';
-  final message = TextEditingController();
-  final report = TextEditingController();
-  bool anonymous = true;
-  bool sentLocally = false;
-  @override void dispose(){message.dispose();report.dispose();super.dispose();}
+  final api = ApiService();
+  bool loading = true, busy = false;
+  String? error;
+  List<dynamic> items = [];
+  Map<String,dynamic> extra = {};
+  String filter = 'all', mood = 'Baik';
+  final text = TextEditingController();
+  final note = TextEditingController();
+  final description = TextEditingController();
+  final reportCategory = 'Dukungan pribadi';
+  bool anonymous = false;
+  String avatarGender='female', avatarSkin='medium', avatarHair='long', avatarOutfit='casual';
 
-  @override Widget build(BuildContext context) {
-    final title = widget.module;
-    return Scaffold(appBar: AppBar(title: Text(title), actions:[IconButton(onPressed:()=>setState(()=>sentLocally=false),icon:const Icon(Icons.refresh))]),
-      body: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(18,12,18,28), children:[
-        if (title == 'Buat Avatar') _avatar(),
-        if (title == 'My Circle') _circle(),
-        if (title == 'My Space') _space(),
-        if (title == 'My Mentor') _mentor(),
-        if (title == 'Kanal Anonim') _anonymous(),
-        if (title == 'Daily Pulse') _pulse(),
-        if (title == 'Tim Care') _care(),
-        if (title == 'My Journey') _journey(),
-        if (title == '4114 Academy') _academy(),
-        if (title == 'My Impact') _impact(),
-        if (title == 'My People') _people(),
-      ])));
+  @override void initState(){super.initState();load();}
+  @override void dispose(){text.dispose();note.dispose();description.dispose();super.dispose();}
+  Future<void> load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      switch(widget.module){
+        case 'My Circle': items=await api.circles(); break;
+        case 'My Space': items=await api.spaceFeed(type: filter=='all'?null:filter); break;
+        case 'Daily Pulse': items=await api.dailyPulseHistory(); break;
+        case 'My Impact': items=await api.impactProjects(); break;
+        case 'My Journey': extra=await api.memberJourney(); break;
+        case 'Buat Avatar': extra=await api.avatarProfile(); avatarGender='${extra['avatar_gender']??avatarGender}';avatarSkin='${extra['avatar_skin']??avatarSkin}';avatarHair='${extra['avatar_hair']??avatarHair}';avatarOutfit='${extra['avatar_outfit']??avatarOutfit}'; break;
+        case 'Kanal Anonim': items=await api.careRequests(); break;
+        case 'Tim Care': { final u=await api.me(); if(['admin','superadmin','super_admin','manager'].contains('${u['role']}'.toLowerCase())) items=await api.careRequests(); break; }
+      }
+    } catch(e){error='$e'.replaceFirst('Exception: ','');}
+    if(mounted)setState(()=>loading=false);
   }
-  Widget _heading(String title,String subtitle)=>Padding(padding:const EdgeInsets.only(bottom:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),const SizedBox(height:5),Text(subtitle,style:const TextStyle(color:Colors.white60,height:1.4))]));
-  Widget _card(Widget child)=>Container(margin:const EdgeInsets.only(bottom:12),padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:geneticSurface,borderRadius:BorderRadius.circular(20),border:Border.all(color:Colors.white10)),child:child);
-  Widget _tag(String text)=>Container(padding:const EdgeInsets.symmetric(horizontal:11,vertical:7),decoration:BoxDecoration(color:geneticPurple.withValues(alpha:.22),borderRadius:BorderRadius.circular(30)),child:Text(text,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700)));
-  Widget _avatar()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('Buat Avatar Kamu','Bangun representasi dirimu di ruang GENETIC. Kamu dapat mengubahnya kapan saja.'),_card(Column(children:[Container(height:240,width:double.infinity,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF3B246A),Color(0xFF17233E)]),borderRadius:BorderRadius.circular(18)),child:const Center(child:CircleAvatar(radius:76,backgroundColor:Color(0xFFDDB8F4),child:Icon(Icons.face_3_rounded,size:112,color:Color(0xFF55327B)))),),const SizedBox(height:12),Wrap(spacing:8,children:[for(final x in ['Wajah','Rambut','Pakaian','Aksesori'])ChoiceChip(label:Text(x),selected:avatarTab==x,onSelected:(_)=>setState(()=>avatarTab=x))]),const SizedBox(height:12),Text('Pilih ${avatarTab.toLowerCase()}',style:const TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:10),Wrap(spacing:12,runSpacing:12,children:[for(int i=0;i<8;i++)CircleAvatar(radius:23,backgroundColor:[const Color(0xFFE9C5A5),const Color(0xFF9B6549),const Color(0xFF5A3C35),const Color(0xFFB7836B)][i%4],child:const Icon(Icons.face,color:Colors.white))])])),SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>_notice('Avatar disimpan sebagai pratinjau perangkat. Penyimpanan ke profil HUB memerlukan endpoint avatar.'),child:const Text('Simpan Avatar')))]);
-  Widget _circle()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('My Circle','Temukan komunitas, kelompok, dan relasi yang membantumu bertumbuh.'),Wrap(spacing:8,children:[for(final x in ['Komunitas','Grupku','Rekomendasi'])ChoiceChip(label:Text(x),selected:circleFilter==x,onSelected:(_)=>setState(()=>circleFilter=x))]),const SizedBox(height:14),if(circleFilter=='Komunitas')...['Campus Group|128 anggota|groups','Worship & Music|95 anggota|music_note','Sport & Healthy|60 anggota|sports_basketball','Future & Career|109 anggota|work'].map((s)=>_circleTile(s)),if(circleFilter=='Grupku')_card(const Text('Kelompok yang kamu ikuti akan tampil di sini setelah penempatan komunitas tercatat di HUB.',style:TextStyle(color:Colors.white70))),if(circleFilter=='Rekomendasi')...['Kelompok pelayanan','Komunitas keluarga','Komunitas minat dan bakat'].map((s)=>_card(ListTile(leading:const Icon(Icons.groups,color:Color(0xFFC6A2FF)),title:Text(s),subtitle:const Text('Rekomendasi komunitas')))),_tag('Contoh tampilan mockup · bukan data anggota aktual')]);
-  Widget _circleTile(String s){final p=s.split('|');return _card(ListTile(contentPadding:EdgeInsets.zero,leading:CircleAvatar(radius:27,backgroundColor:geneticPurple.withValues(alpha:.35),child:const Icon(Icons.groups_rounded,color:Colors.white)),title:Text(p[0],style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(p[1]),trailing:const Icon(Icons.chevron_right)));}
-  Widget _space()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('My Space','Ruang aman untuk berbagi cerita, bertanya, dan saling menguatkan.'),Wrap(spacing:7,children:[for(final x in ['Semua','Cerita','Tanya','Doa'])ChoiceChip(label:Text(x),selected:spaceFilter==x,onSelected:(_)=>setState(()=>spaceFilter=x))]),const SizedBox(height:12),_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Row(children:[CircleAvatar(child:Icon(Icons.person)),SizedBox(width:9),Text('Sky_27',style:TextStyle(fontWeight:FontWeight.bold)),Spacer(),Text('2 jam lalu',style:TextStyle(color:Colors.white54,fontSize:11))]),const SizedBox(height:12),const Text('Lagi banyak pikiran soal masa depan. Ada yang pernah ngerasain hal yang sama?'),const SizedBox(height:12),Container(height:130,decoration:BoxDecoration(borderRadius:BorderRadius.circular(14),gradient:const LinearGradient(colors:[Color(0xFF45366E),Color(0xFFDA9B78)])),child:const Center(child:Icon(Icons.wb_twilight,size:48,color:Colors.white70))),const SizedBox(height:10),const Row(children:[Icon(Icons.favorite,color:geneticPink,size:18),Text(' 68'),SizedBox(width:18),Icon(Icons.mode_comment_outlined,size:18),Text(' 24'),Spacer(),Icon(Icons.bookmark_border)]),const SizedBox(height:10),TextButton(onPressed:()=>_notice('Interaksi sosial akan tersambung ke layanan My Space HUB.'),child:const Text('Beri dukungan'))])),_card(const Text('Anonim · 5 jam lalu\nAku sering merasa kesepian meski punya banyak teman ...',style:TextStyle(height:1.5))),_tag('Konten contoh mockup. Belum dipublikasikan ke komunitas.')]);
-  Widget _mentor() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _heading('My Mentor', 'Pilih teman pendamping virtualmu. GENI dan TICO siap menemani percakapan awal dan menghubungkanmu dengan mentor manusia bila diperlukan.'),
-    _mentorChoice('GENI', 'Virtual Mentor · Female', 'Hangat, empatik, dan siap mendengarkan.', const [Color(0xFF8D55D8), Color(0xFFE56AB7)], Icons.favorite_rounded, 'geni'),
-    _mentorChoice('TICO', 'Virtual Mentor · Male', 'Bersahabat, suportif, dan membantu menyusun langkah nyata.', const [Color(0xFF2677B8), Color(0xFF64C8D8)], Icons.track_changes_rounded, 'tico'),
-    _card(const Text('GENI dan TICO adalah AI virtual, bukan manusia atau psikolog. Untuk kebutuhan profesional atau situasi berisiko, mintalah bantuan Tim Care dan tenaga profesional.', style: TextStyle(color: Colors.white70, height: 1.4, fontSize: 11))),
-  ]);
+  void message(String value){if(!mounted)return;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(value)));}
+  Future<void> run(Future<void> Function() action) async {setState(()=>busy=true);try{await action();if(mounted){message('Berhasil disimpan.');await load();}}catch(e){message('$e'.replaceFirst('Exception: ',''));}finally{if(mounted)setState(()=>busy=false);}}
+  Future<String?> ask(String heading,String hint,{bool multi=false}) async {final c=TextEditingController();final result=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:Text(heading),content:TextField(controller:c,maxLines:multi?5:1,decoration:InputDecoration(hintText:hint)),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,c.text.trim()),child:const Text('Simpan'))]));c.dispose();return result;}
+  Widget panel(Widget child)=>Container(width:double.infinity,margin:const EdgeInsets.only(bottom:12),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:geneticSurface,borderRadius:BorderRadius.circular(18),border:Border.all(color:Colors.white10)),child:child);
+  Widget heading(String sub)=>Padding(padding:const EdgeInsets.only(bottom:14),child:Text(sub,style:const TextStyle(color:Colors.white70,height:1.4)));
+  Widget actionButton(String label,IconData icon,VoidCallback? onTap)=>SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:busy?null:onTap,icon:Icon(icon),label:Text(label)));
 
-  Widget _mentorChoice(String name, String role, String description, List<Color> colors, IconData icon, String type) => _card(
-    InkWell(onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MentorChatScreen(mentorType: type))), borderRadius: BorderRadius.circular(16), child: Row(children: [
-      Container(width:62,height:62,decoration:BoxDecoration(shape:BoxShape.circle,gradient:LinearGradient(colors:colors)),child:Icon(icon,color:Colors.white,size:29)),
-      const SizedBox(width:12), Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(name,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)),Text(role,style:const TextStyle(color:Colors.white60,fontSize:10)),const SizedBox(height:4),Text(description,style:const TextStyle(fontSize:11,height:1.3))])),
-      const Icon(Icons.chevron_right_rounded,color:Colors.white70)
-    ])));
-  Widget _anonymous()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('Kanal Anonim & Laporan','Sampaikan pertanyaan, pergumulan, atau laporan keamanan secara terlindungi.'),Wrap(spacing:8,children:[ChoiceChip(label:const Text('Tanya / Curhat Anonim'),selected:channel=='Tanya / Curhat Anonim',onSelected:(_)=>setState(()=>channel='Tanya / Curhat Anonim')),ChoiceChip(label:const Text('Lapor (Keamanan)'),selected:channel=='Lapor (Keamanan)',onSelected:(_)=>setState(()=>channel='Lapor (Keamanan'))]),const SizedBox(height:12),_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(channel,style:const TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:10),TextField(controller:report,maxLines:5,decoration:const InputDecoration(hintText:'Ceritakan apa yang kamu rasakan atau peristiwa yang ingin dilaporkan...',filled:true)),SwitchListTile(contentPadding:EdgeInsets.zero,value:anonymous,onChanged:(v)=>setState(()=>anonymous=v),title:const Text('Kirim secara anonim'),subtitle:const Text('Identitas hanya dapat diakses petugas berwenang sesuai kebijakan perlindungan.'),),const Text('Kategori',style:TextStyle(fontWeight:FontWeight.bold)),Wrap(spacing:7,runSpacing:7,children:[for(final x in ['Pergumulan Pribadi','Kecemasan / Stres','Relasi & Keluarga','Iman & Kerohanian','Keamanan','Lainnya'])_tag(x)]),const SizedBox(height:12),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>_notice('Belum dikirim. Kanal ini memerlukan backend aman, SOP respons, dan kontrol akses tim care.'),icon:const Icon(Icons.send),label:const Text('Kirim Secara Aman')))])),const Text('Jangan gunakan kanal ini untuk keadaan yang mengancam nyawa atau membutuhkan pertolongan darurat segera. Hubungi layanan darurat setempat.',style:TextStyle(color:Colors.white54,fontSize:11))]);
-  Widget _pulse() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _heading('Daily Pulse', 'Bagaimana keadaanmu hari ini? Tidak ada jawaban yang salah.'),
-      _card(Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Pilih kondisi hari ini', style: TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final x in ['Baik', 'Biasa', 'Berat', 'Butuh Dukungan'])
-                ChoiceChip(
-                  label: Text(x),
-                  selected: mood == x,
-                  onSelected: (_) => setState(() => mood = x),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text('Kondisi dipilih: $mood'),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: () => _notice('Pilihan mood tersimpan sementara di layar ini. Riwayat dan grafik 7 hari perlu endpoint penyimpanan HUB.'),
-              child: const Text('Simpan Daily Pulse'),
-            ),
-          ),
-        ],
-      )),
-      _card(Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Mood Journey · 7 Hari', style: TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 15),
-          SizedBox(
-            height: 115,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                for (int i = 0; i < 7; i++)
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Container(
-                        width: 23,
-                        height: [35, 48, 28, 68, 54, 78, 90][i].toDouble(),
-                        decoration: BoxDecoration(
-                          color: [geneticPink, geneticPurple, const Color(0xFF4D9DE0)][i % 3],
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        ['S', 'S', 'R', 'K', 'J', 'S', 'M'][i],
-                        style: const TextStyle(fontSize: 10, color: Colors.white54),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-          const Text('Grafik ini contoh visual. Data historis belum tersambung.'),
-        ],
-      )),
-    ],
-  );
-  Widget _care()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('Tim Care & Respons Darurat','Pendampingan yang menghormati privasi, keselamatan, dan kebutuhan setiap orang.'),_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[for(final s in ['Tim pendamping pastoral, konselor, psikolog partner, dan mentor terlatih','Menangani laporan dan permintaan bantuan','Respons cepat untuk situasi darurat','Rujukan ke profesional bila diperlukan','Kerahasiaan, keamanan, dan perlindungan pengguna'])Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.check_circle,color:Color(0xFF52C58B),size:18),const SizedBox(width:9),Expanded(child:Text(s))]))])),Container(width:double.infinity,padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:const Color(0xFFB52C63),borderRadius:BorderRadius.circular(20)),child:Column(children:[const Icon(Icons.call,size:34),const SizedBox(height:8),const Text('BUTUH BANTUAN SEGERA?',style:TextStyle(fontWeight:FontWeight.w900,fontSize:17)),const Text('Hubungi Tim Care Sekarang'),const SizedBox(height:10),FilledButton(onPressed:()=>_notice('Tombol ini belum melakukan panggilan. Nomor resmi Tim Care perlu ditetapkan oleh administrator.'),style:FilledButton.styleFrom(backgroundColor:Colors.white,foregroundColor:const Color(0xFF9B1E52)),child:const Text('Hubungi Tim Care'))])),const SizedBox(height:12),GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:2.6,children:[for(final x in ['Chat Cepat','Konseling Online','Jadwal Konseling','Rujukan Profesional'])Card(color:geneticSurface,child:Center(child:Text(x,textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:12))))])]);
-  Widget _journey()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('My Journey','Engagement Journey tanpa tekanan. Ambil langkah sesuai kesiapanmu.'),for(final x in [['OBSERVE','Melihat dan mengenal (boleh hanya membaca)','visibility'],['REACT','Mulai merespons (emoji, komentar singkat)','favorite'],['CONNECT','Mulai berkenalan (ikut diskusi & kegiatan)','groups'],['SHARE','Mulai percaya (berbagi cerita sukarela)','forum'],['CONTRIBUTE','Mulai mengambil bagian (melayani & berkolaborasi)','volunteer_activism']])_card(ListTile(leading:const Icon(Icons.circle,color:Color(0xFFC8A0FF)),title:Text(x[0],style:const TextStyle(fontWeight:FontWeight.w900)),subtitle:Text(x[1]))),_card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Arah Pertumbuhan 4114',style:TextStyle(fontWeight:FontWeight.bold)),for(final x in ['DISCOVER · Mengenal Kristus','BELONG · Menjadi bagian keluarga','GROW · Bertumbuh sebagai murid','SERVE · Melayani dengan karunia','REACH · Menjadi berkat'])Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Text(x))]))]);
-  Widget _academy()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('4114 Academy','Kelas, pelatihan, dan proses memperlengkapi setiap anggota.'),for(final x in ['Kelas Dasar Pemuridan','Kepemimpinan & Karakter','Pelayanan dan Karunia','Keterampilan Digital & Dampak'])_card(ListTile(leading:const Icon(Icons.school,color:Color(0xFFFFC66D)),title:Text(x),subtitle:const Text('Informasi kelas dan pendaftaran akan mengikuti data HUB'),trailing:const Icon(Icons.chevron_right))),_tag('Katalog contoh desain · belum mengambil kelas aktual dari API')]);
-  Widget _impact()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('My Impact','Catat pelayanan, proyek, dan dampak nyata yang kamu kerjakan.'),for(final x in ['Pelayanan Gereja','Proyek Komunitas','Aksi Sosial','Inisiatif & Karya Pribadi'])_card(ListTile(leading:const Icon(Icons.bolt,color:Color(0xFFC5A0FF)),title:Text(x,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:const Text('Portofolio kontribusi dan cerita dampak'),trailing:const Icon(Icons.chevron_right))),SizedBox(width:double.infinity,child:OutlinedButton.icon(onPressed:()=>_notice('Pembuatan proyek memerlukan endpoint My Project di HUB.'),icon:const Icon(Icons.add),label:const Text('Tambah Proyek')))]);
-  Widget _people()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_heading('My People','Relasi yang sehat, ruang percakapan, doa, dan dukungan berkelanjutan.'),for(final x in ['Percakapan Mentor','Grup Komunitas','Ruang Doa','Teman Perjalanan'])_card(ListTile(leading:const Icon(Icons.chat_bubble_outline,color:geneticPink),title:Text(x),subtitle:const Text('Percakapan akan tampil setelah layanan pesan diaktifkan.')))]);
-  void _notice(String text)=>showDialog<void>(context:context,builder:(c)=>AlertDialog(title:const Text('Informasi fitur'),content:Text(text),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Mengerti'))]));
+  @override Widget build(BuildContext context){
+    final body = switch(widget.module){
+      'My Circle'=>_circle(), 'My Space'=>_space(), 'Daily Pulse'=>_pulse(), 'Tim Care'=>_care(), 'Kanal Anonim'=>_anonymous(), 'My Journey'=>_journey(), '4114 Academy'=>_academy(), 'My Impact'=>_impact(), 'Buat Avatar'=>_avatar(), 'My Mentor'=>_mentor(), 'My People'=>_people(), _=>_empty()
+    };
+    return Scaffold(appBar:AppBar(title:Text(widget.module),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),body:SafeArea(child:loading?const Center(child:CircularProgressIndicator()):error!=null?Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(error!,textAlign:TextAlign.center),const SizedBox(height:12),FilledButton(onPressed:load,child:const Text('Coba lagi'))]))):RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[body]))));
+  }
+  Widget _circle()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Buat Circle sendiri, undang anggota lain, dan bertumbuh bersama. Superadmin dapat melakukan monitoring sesuai kebijakan komunitas.'),actionButton('Buat Circle Baru',Icons.add,()async{final n=await ask('Nama Circle','Contoh: Gen Z Connect');if(n==null||n.isEmpty)return;final d=await ask('Deskripsi','Tujuan dan aturan singkat Circle',multi:true)??'';await run(()=>api.createCircle(name:n,description:d,visibility:'public'));}),const SizedBox(height:12),if(items.isEmpty)panel(const Text('Belum ada Circle. Buat Circle pertama atau muat ulang.')),...items.map((raw){final x=Map<String,dynamic>.from(raw as Map);return panel(ListTile(contentPadding:EdgeInsets.zero,leading:const CircleAvatar(child:Icon(Icons.groups)),title:Text('${x['name']??'Circle'}',style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text('${x['member_count']??0} anggota · ${x['visibility']??''} · ${x['membership_status']??'Belum bergabung'}'),trailing:TextButton(onPressed:()=>run(()=>api.joinCircle(int.parse('${x['id']}'))),child:Text(x['membership_status']=='active'?'Anggota':'Gabung')), onTap: x['membership_status']=='active'?()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CircleChatScreen(circleId:int.parse('${x['id']}'),name:'${x['name']??'Circle'}'))):null));})]);
+  Widget _space()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Berbagi cerita, pertanyaan, dan doa. Postingan disimpan di HUB.'),Wrap(spacing:6,children:[for(final f in ['all','story','question','prayer'])ChoiceChip(label:Text({'all':'Semua','story':'Cerita','question':'Tanya','prayer':'Doa'}[f]!),selected:filter==f,onSelected:(_){setState(()=>filter=f);load();})]),panel(Column(children:[TextField(controller:text,maxLines:3,decoration:const InputDecoration(hintText:'Apa yang ingin kamu bagikan?',border:OutlineInputBorder())),SwitchListTile(value:anonymous,onChanged:(v)=>setState(()=>anonymous=v),title:const Text('Posting anonim')),actionButton('Terbitkan',Icons.send,()async{if(text.text.trim().isEmpty)return;await run(()=>api.createSpacePost(body:text.text.trim(),type:filter=='all'?'story':filter,anonymous:anonymous));text.clear();})])),if(items.isEmpty)panel(const Text('Belum ada kiriman. Jadilah yang pertama berbagi.')),...items.map((raw){final x=Map<String,dynamic>.from(raw as Map);return panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${x['display_name']??'Anggota'} · ${x['post_type']??'cerita'}',style:const TextStyle(color:Colors.white60,fontSize:12)),const SizedBox(height:8),Text('${x['body']??''}'),const SizedBox(height:8),Row(children:[Text('${x['reaction_count']??0} dukungan',style:const TextStyle(color:Colors.white54)),TextButton(onPressed:()=>run(()=>api.reactSpacePost(int.parse('${x['id']}'))),child:Text(x['reacted_by_me']==true?'Didukung':'Dukung')),const Spacer(),TextButton(onPressed:()async{final c=await ask('Tulis komentar','Komentar...');if(c!=null&&c.isNotEmpty)await run(()=>api.commentSpacePost(int.parse('${x['id']}'),c));},child:const Text('Komentar'))])]))})]);
+  Widget _pulse()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Catat keadaanmu hari ini. Riwayat tersimpan dan hanya dapat diakses sesuai kebijakan privasi.'),panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Bagaimana keadaanmu hari ini?',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:12),Wrap(spacing:6,children:[for(final m in ['Baik','Biasa','Berat','Butuh Dukungan'])ChoiceChip(label:Text(m),selected:mood==m,onSelected:(_)=>setState(()=>mood=m))]),TextField(controller:note,maxLines:2,decoration:const InputDecoration(hintText:'Catatan (opsional)')),const SizedBox(height:12),actionButton('Simpan Daily Pulse',Icons.favorite,()=>run(()=>api.saveDailyPulse(mood:mood,note:note.text.trim())))])),const Text('Riwayat 7 hari',style:TextStyle(fontWeight:FontWeight.bold)),...items.map((raw){final x=Map<String,dynamic>.from(raw as Map);return panel(ListTile(leading:const Icon(Icons.mood),title:Text('${x['mood']??''}'),subtitle:Text('${x['note']??''}'),trailing:Text('${x['created_at']??''}',style:const TextStyle(fontSize:10))));})]);
+  Widget _care()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('AI Care adalah pendamping awal 24/7, bukan pengganti psikolog atau petugas darurat.'),panel(ListTile(leading:const CircleAvatar(child:Icon(Icons.support_agent)),title:const Text('AI Care GENETIC'),subtitle:const Text('Percakapan pribadi dengan eskalasi ke Tim Care untuk risiko tinggi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CareChatScreen())))),panel(const Text('Jika kamu berada dalam bahaya langsung, hubungi orang tepercaya dan layanan darurat setempat. Jangan menunggu respons AI.')),if(items.isNotEmpty)const Padding(padding:EdgeInsets.only(top:10,bottom:8),child:Text('Antrean tindak lanjut Tim Care',style:TextStyle(fontWeight:FontWeight.bold))),...items.map((raw){final x=Map<String,dynamic>.from(raw as Map);return panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${x['category']??'Permintaan'} · ${x['urgency']??''}',style:const TextStyle(fontWeight:FontWeight.bold)),Text('${x['description']??''}'),Text('Status: ${x['status']??'open'}'),Wrap(children:[for(final st in ['assigned','in_progress','closed','referred'])TextButton(onPressed:()=>run(()=>api.updateCareRequest(int.parse('${x['id']}'),st)),child:Text(st))]) ]));})]);
+  Widget _anonymous()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Kirim permintaan dukungan. Untuk keselamatan, identitas tetap dapat diakses petugas berwenang bila diperlukan.'),panel(Column(children:[TextField(controller:description,maxLines:4,decoration:const InputDecoration(hintText:'Ceritakan kebutuhan bantuan...',border:OutlineInputBorder())),SwitchListTile(value:anonymous,onChanged:(v)=>setState(()=>anonymous=v),title:const Text('Ajukan secara anonim')),actionButton('Kirim Permintaan',Icons.send,()=>run(()async{await api.submitCareRequest(category:reportCategory,description:description.text.trim(),anonymous:anonymous,urgency:'normal');description.clear();}))])),...items.map((raw){final x=Map<String,dynamic>.from(raw as Map);return panel(ListTile(title:Text('${x['category']??'Permintaan'}'),subtitle:Text('Status: ${x['status']??'open'}'),trailing:Text('${x['urgency']??''}')));})]);
+  Widget _journey()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Perjalanan pertumbuhan berdasarkan aktivitas nyata yang tercatat di HUB.'),panel(Wrap(spacing:12,runSpacing:12,children:[for(final e in (extra['counts'] as Map? ?? {}).entries)Chip(label:Text('${e.key}: ${e.value}'))])),...(extra['stages'] as List? ?? []).map((raw){final x=Map<String,dynamic>.from(raw as Map);return panel(ListTile(leading:Icon(x['done']==true?Icons.check_circle:Icons.radio_button_unchecked,color:x['done']==true?Colors.green:Colors.deepPurpleAccent),title:Text('${x['code']??''}',style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text('${x['label']??''}')));})]);
+  Widget _academy()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Kelas dan materi yang ditugaskan melalui GENETIC 4114 HUB.'),panel(ListTile(leading:const Icon(Icons.school),title:const Text('Buka Kelas Saya'),subtitle:const Text('Lihat materi dan penugasan yang tersedia'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LearningScreen()))))]);
+  Widget _impact()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Catat proyek, pelayanan, dan dampak nyata yang kamu kerjakan.'),actionButton('Tambah Proyek',Icons.add,()async{final t=await ask('Nama proyek','Judul proyek');if(t==null||t.isEmpty)return;final d=await ask('Deskripsi','Jelaskan kegiatan dan dampak',multi:true);if(d==null||d.isEmpty)return;await run(()=>api.createImpactProject(title:t,description:d));}),const SizedBox(height:10),if(items.isEmpty)panel(const Text('Belum ada proyek dampak yang dicatat.')),...items.map((raw){final x=Map<String,dynamic>.from(raw as Map);return panel(ListTile(leading:const Icon(Icons.bolt),title:Text('${x['title']??''}'),subtitle:Text('${x['description']??''}'),trailing:Chip(label:Text('${x['status']??'submitted'}'))));})]);
+  Widget _avatar() {
+    final skin = switch (avatarSkin) { 'light' => const Color(0xFFF5D5BD), 'tan' => const Color(0xFFC98E65), 'dark' => const Color(0xFF70452F), _ => const Color(0xFFE5B58F) };
+    final face = avatarGender == 'male' ? Icons.face_6 : avatarGender == 'female' ? Icons.face_3 : Icons.face;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      heading('Atur avatar profilmu. Pilihan disimpan ke akun anggota.'),
+      panel(Column(children: [
+        CircleAvatar(radius: 48, backgroundColor: skin, child: Icon(face, size: 66, color: const Color(0xFF482477))),
+        if (avatarHair == 'hijab') const Text('Hijab'),
+        DropdownButtonFormField<String>(value: avatarGender, decoration: const InputDecoration(labelText: 'Avatar'), items: const [DropdownMenuItem(value: 'female', child: Text('Perempuan')), DropdownMenuItem(value: 'male', child: Text('Laki-laki')), DropdownMenuItem(value: 'neutral', child: Text('Netral'))], onChanged: (v) => setState(() => avatarGender = v ?? 'female')),
+        DropdownButtonFormField<String>(value: avatarSkin, decoration: const InputDecoration(labelText: 'Warna kulit'), items: const [DropdownMenuItem(value: 'light', child: Text('Terang')), DropdownMenuItem(value: 'medium', child: Text('Sedang')), DropdownMenuItem(value: 'tan', child: Text('Sawo matang')), DropdownMenuItem(value: 'dark', child: Text('Gelap'))], onChanged: (v) => setState(() => avatarSkin = v ?? 'medium')),
+        DropdownButtonFormField<String>(value: avatarHair, decoration: const InputDecoration(labelText: 'Rambut / penutup kepala'), items: const [DropdownMenuItem(value: 'default', child: Text('Default')), DropdownMenuItem(value: 'short', child: Text('Pendek')), DropdownMenuItem(value: 'long', child: Text('Panjang')), DropdownMenuItem(value: 'curly', child: Text('Keriting')), DropdownMenuItem(value: 'hijab', child: Text('Hijab'))], onChanged: (v) => setState(() => avatarHair = v ?? 'long')),
+        DropdownButtonFormField<String>(value: avatarOutfit, decoration: const InputDecoration(labelText: 'Pakaian'), items: const [DropdownMenuItem(value: 'default', child: Text('Default')), DropdownMenuItem(value: 'casual', child: Text('Kasual')), DropdownMenuItem(value: 'formal', child: Text('Formal')), DropdownMenuItem(value: 'ministry', child: Text('Pelayanan'))], onChanged: (v) => setState(() => avatarOutfit = v ?? 'casual')),
+        const SizedBox(height: 12), actionButton('Simpan Avatar', Icons.save, () => run(() => api.saveAvatarProfile({'avatar_style': '3d', 'avatar_gender': avatarGender, 'avatar_skin': avatarSkin, 'avatar_hair': avatarHair, 'avatar_outfit': avatarOutfit}))),
+      ])),
+    ]);
+  }
+  Widget _mentor() => Column(children: [
+    panel(ListTile(leading: const CircleAvatar(child: Text('G')), title: const Text('GENI'), subtitle: const Text('Pendamping pribadi & emosi'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MentorChatScreen(mentorType: 'geni'))))),
+    panel(ListTile(leading: const CircleAvatar(child: Text('T')), title: const Text('TICO'), subtitle: const Text('Pendamping pertumbuhan & aksi nyata'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MentorChatScreen(mentorType: 'tico'))))),
+    panel(ListTile(leading: const Icon(Icons.psychology), title: const Text('Psikologi profesional'), subtitle: const Text('Direktori dan konsultasi psikolog'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PsychologyScreen())))),
+  ]);
+  Widget _people() => Column(children: [
+    panel(ListTile(leading: const Icon(Icons.chat), title: const Text('Chat GENI'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MentorChatScreen(mentorType: 'geni'))))),
+    panel(ListTile(leading: const Icon(Icons.chat_bubble), title: const Text('Chat TICO'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MentorChatScreen(mentorType: 'tico'))))),
+  ]);
+  Widget _empty()=>heading('Modul sedang disiapkan.');
 }

@@ -248,6 +248,7 @@ class ApiService {
   Future<void> commentSpacePost(int postId, String body) async {
     await _request('space_comment', method: 'POST', body: {'post_id': postId, 'body': body});
   }
+  Future<void> reactSpacePost(int postId) async { await _request('space_react', method: 'POST', body: {'post_id': postId}); }
 
   // DAILY PULSE
   Future<List<dynamic>> dailyPulseHistory() async => (await _request('daily_pulse'))['items'] as List<dynamic>? ?? [];
@@ -278,6 +279,32 @@ class ApiService {
   Future<void> bookPsychologist({required int psychologistId, required String preferredAt, required String mode, String reason = ''}) async {
     await _request('psychologist_booking', method: 'POST', body: {'psychologist_id': psychologistId, 'preferred_at': preferredAt, 'mode': mode, 'reason': reason});
   }
+
+
+  // MEMBER AVATAR
+  Future<Map<String, dynamic>> avatarProfile() async => Map<String, dynamic>.from((await _request('avatar_profile'))['profile'] as Map);
+  Future<void> saveAvatarProfile(Map<String, dynamic> profile) async { await _request('avatar_profile', method: 'POST', body: profile); }
+
+  // JOURNEY & IMPACT
+  Future<Map<String, dynamic>> memberJourney() async => await _request('member_journey');
+  Future<List<dynamic>> impactProjects() async => (await _request('impact_projects'))['items'] as List<dynamic>? ?? [];
+  Future<void> createImpactProject({required String title, required String description, String category = 'Inisiatif', String impactSummary = ''}) async {
+    await _request('impact_project', method: 'POST', body: {'title': title, 'description': description, 'category': category, 'impact_summary': impactSummary});
+  }
+
+  // AI CARE CHAT
+  Future<Map<String, dynamic>> careChatHistory() async => await _request('care_chat');
+  Future<Map<String, dynamic>> sendCareChat(int threadId, String body) async => await _request('care_chat', method: 'POST', body: {'thread_id': threadId, 'body': body});
+
+  // PSYCHOLOGY ADMIN
+  Future<List<dynamic>> psychologistAdminList() async => (await _request('psychologist_admin_list'))['items'] as List<dynamic>? ?? [];
+  Future<void> addPsychologist({required String displayName, required String specialties, required String credentials, required String licenseNumber, String bio = '', String consultationMode = 'online,in_person'}) async {
+    await _request('psychologist_admin_add', method: 'POST', body: {'display_name': displayName, 'specialties': specialties, 'credentials': credentials, 'license_number': licenseNumber, 'bio': bio, 'consultation_mode': consultationMode});
+  }
+  Future<void> verifyPsychologist(int id, bool verified) async { await _request('psychologist_verify', method: 'POST', body: {'psychologist_id': id, 'verified': verified}); }
+  Future<List<dynamic>> psychologistBookings() async => (await _request('psychologist_bookings'))['items'] as List<dynamic>? ?? [];
+  Future<List<dynamic>> careRequests() async => (await _request('care_requests'))['items'] as List<dynamic>? ?? [];
+  Future<void> updateCareRequest(int id, String status) async { await _request('care_request_update', method: 'POST', body: {'request_id': id, 'status': status}); }
 
   // LOGOUT
   Future<void> logout() async {
