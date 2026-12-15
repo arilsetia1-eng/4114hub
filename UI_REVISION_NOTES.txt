@@ -1,0 +1,18 @@
+GENETIC 4114 Mobile UI revision v1.6.0
+========================================
+
+Changes in this package:
+- Replaced the member dashboard layout with the 3-column / 4-row, 12-module layout and bottom navigation labels shown in the supplied reference.
+- Added the Psychology entry screen and menu actions.
+- Preserved existing API login/profile calls and existing module navigation.
+
+Important limitations:
+- This is NOT a claim that all 12 reference screens are pixel-identical or fully backend-connected.
+- The reference contains custom avatar/mentor artwork and image assets that are not present in the supplied source ZIP. The dashboard currently uses Flutter icons/avatar placeholders.
+- Some existing module pages still contain prototype/sample content and local-only interactions; these require backend/API integration.
+- Flutter SDK is not available in this execution environment, so `flutter analyze` and Android APK build have NOT been run.
+
+Next verification on your machine / GitHub Actions:
+  flutter pub get
+  flutter analyze lib --no-fatal-infos
+  flutter build apk --release
