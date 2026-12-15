@@ -269,8 +269,8 @@ class ApiService {
     final data = await _request('mentor_messages', query: {'thread_id': '$threadId'});
     return data['items'] as List<dynamic>? ?? [];
   }
-  Future<void> sendMentorMessage(int threadId, String body) async {
-    await _request('mentor_messages', method: 'POST', body: {'thread_id': threadId, 'body': body});
+  Future<Map<String, dynamic>> sendMentorMessage(int threadId, String body) async {
+    return await _request('mentor_messages', method: 'POST', body: {'thread_id': threadId, 'body': body});
   }
 
   // PROFESSIONAL PSYCHOLOGISTS

@@ -105,7 +105,26 @@ if ($action === 'mentor_messages' && $method === 'GET') {
 if ($action === 'mentor_messages' && $method === 'POST') {
     $needMember();$thread=(int)($body['thread_id']??0);$text=$cleanText($body['body']??'',4000);if($text==='')api_json(422,['success'=>false,'message'=>'Pesan tidak boleh kosong.']);
     $q=$pdo->prepare("SELECT id FROM g4114_mobile_mentor_threads WHERE id=? AND member_id=? AND status='open'");$q->execute([$thread,$memberId]);if(!$q->fetchColumn())api_json(403,['success'=>false,'message'=>'Percakapan tidak tersedia.']);
-    $q=$pdo->prepare("INSERT INTO g4114_mobile_mentor_messages(thread_id,sender_type,sender_member_id,body,created_at) VALUES(?,'member',?,?,NOW())");$q->execute([$thread,$memberId,$text]);api_json(201,['success'=>true,'message_id'=>(int)$pdo->lastInsertId(),'message'=>'Pesan tersimpan. Balasan AI memerlukan koneksi penyedia AI yang dikonfigurasi.']);
+    $q=$pdo->prepare("INSERT INTO g4114_mobile_mentor_messages(thread_id,sender_type,sender_member_id,body,created_at) VALUES(?,'member',?,?,NOW())");
+    $q->execute([$thread,$memberId,$text]); $memberMessageId=(int)$pdo->lastInsertId();
+    $cfg=__DIR__.'/ai_config.php'; if(is_file($cfg)) require_once $cfg;
+    $aiUrl=defined('GENI_AI_API_URL')?GENI_AI_API_URL:''; $aiKey=defined('GENI_AI_API_KEY')?GENI_AI_API_KEY:''; $aiModel=defined('GENI_AI_MODEL')?GENI_AI_MODEL:'';
+    if($aiUrl===''||$aiKey===''||$aiModel===''||!function_exists('curl_init')) api_json(200,['success'=>true,'ai_ready'=>false,'message_id'=>$memberMessageId,'message'=>'Pesan tersimpan. Balasan AI belum aktif karena konfigurasi server belum lengkap.']);
+    $q=$pdo->prepare("SELECT mentor_type FROM g4114_mobile_mentor_threads WHERE id=? AND member_id=?");$q->execute([$thread,$memberId]);$mentorType=(string)$q->fetchColumn();
+    $q=$pdo->prepare("SELECT sender_type,body FROM g4114_mobile_mentor_messages WHERE thread_id=? ORDER BY id DESC LIMIT 16");$q->execute([$thread]);$history=array_reverse($q->fetchAll(PDO::FETCH_ASSOC));
+    $isTico=$mentorType==='tico'; $sender=$isTico?'tico':'geni';
+    $system=$isTico
+      ? "Kamu TICO, virtual mentor pria GENETIC 4114. Ramah, suportif, jelas, membantu pengguna menyusun tujuan dan langkah realistis. Jawab natural dalam Bahasa Indonesia. Kamu AI, bukan manusia, psikolog, dokter, atau konselor. Jangan mendiagnosis. Untuk bahaya langsung atau risiko menyakiti diri/orang lain, arahkan segera menghubungi orang tepercaya, Tim Care manusia, dan layanan darurat setempat. Untuk kebutuhan klinis, sarankan psikolog profesional terverifikasi."
+      : "Kamu GENI, virtual mentor perempuan GENETIC 4114. Hangat, empatik, sabar, tidak menghakimi, dan mendengarkan. Jawab natural dalam Bahasa Indonesia. Kamu AI, bukan manusia, psikolog, dokter, atau konselor. Jangan mendiagnosis. Untuk bahaya langsung atau risiko menyakiti diri/orang lain, arahkan segera menghubungi orang tepercaya, Tim Care manusia, dan layanan darurat setempat. Untuk kebutuhan klinis, sarankan psikolog profesional terverifikasi.";
+    $messages=[['role'=>'system','content'=>$system]];
+    foreach($history as $h){$messages[]=['role'=>$h['sender_type']==='member'?'user':'assistant','content'=>(string)$h['body']];}
+    $payload=json_encode(['model'=>$aiModel,'messages'=>$messages,'temperature'=>0.7,'max_tokens'=>500],JSON_UNESCAPED_UNICODE);
+    $ch=curl_init($aiUrl);curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPHEADER=>['Content-Type: application/json','Authorization: Bearer '.$aiKey],CURLOPT_POSTFIELDS=>$payload,CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_TIMEOUT=>35]);
+    $raw=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$curlError=curl_error($ch);curl_close($ch);
+    $decoded=is_string($raw)?json_decode($raw,true):null;$reply=trim((string)($decoded['choices'][0]['message']['content']??''));
+    if($http<200||$http>=300||$reply===''){error_log('GENI/TICO provider error HTTP='.$http.' CURL='.$curlError.' BODY='.substr((string)$raw,0,800));api_json(200,['success'=>true,'ai_ready'=>false,'message_id'=>$memberMessageId,'message'=>'Pesan tersimpan, tetapi GENI/TICO belum berhasil membalas. Silakan coba lagi nanti.']);}
+    $q=$pdo->prepare("INSERT INTO g4114_mobile_mentor_messages(thread_id,sender_type,body,created_at) VALUES(?,?,?,NOW())");$q->execute([$thread,$sender,$reply]);
+    api_json(200,['success'=>true,'ai_ready'=>true,'message_id'=>$memberMessageId,'reply'=>$reply,'mentor'=>$isTico?'TICO':'GENI','message'=>'Pesan dan balasan tersimpan.']);
 }
 
 // PROFESSIONAL PSYCHOLOGIST directory and booking requests.
