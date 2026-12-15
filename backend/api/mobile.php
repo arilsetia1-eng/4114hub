@@ -124,6 +124,7 @@ try {
     $u = api_user_from_token($pdo);
     if (!$u) api_json(401, ['success'=>false,'message'=>'Token tidak valid atau sudah kedaluwarsa. Silakan masuk kembali.']);
     $public = api_public_user($u); $memberId = (int)($u['member_id'] ?? 0);
+    require_once __DIR__ . '/mobile_modules.php';
 
     if ($action === 'me' && $method === 'GET') api_json(200, ['success'=>true,'user'=>$public]);
 

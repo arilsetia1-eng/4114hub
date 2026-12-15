@@ -23,6 +23,7 @@ class ApiService {
     String method = 'GET',
     Map<String, dynamic>? body,
     bool auth = true,
+    Map<String, String>? query,
   }) async {
     final headers = <String, String>{
       'Accept': 'application/json',
@@ -39,7 +40,7 @@ class ApiService {
       headers['Authorization'] = 'Bearer $token';
     }
 
-    final uri = _uri(action);
+    final uri = _uri(action).replace(queryParameters: {'action': action, ...?query});
 
     try {
       late http.Response response;
@@ -218,6 +219,64 @@ class ApiService {
     final items = data['items'];
     if (items != null && items is! List) throw Exception('Format data pelayanan tidak valid.');
     return data;
+  }
+
+  // MEMBER-LED CIRCLES
+  Future<List<dynamic>> circles() async => (await _request('circles'))['items'] as List<dynamic>? ?? [];
+  Future<void> createCircle({required String name, String description = '', String visibility = 'private'}) async {
+    await _request('circle_create', method: 'POST', body: {'name': name, 'description': description, 'visibility': visibility});
+  }
+  Future<void> joinCircle(int circleId) async {
+    await _request('circle_join', method: 'POST', body: {'circle_id': circleId});
+  }
+  Future<List<dynamic>> circleMessages(int circleId) async {
+    final data = await _request('circle_messages', query: {'circle_id': '$circleId'});
+    return data['items'] as List<dynamic>? ?? [];
+  }
+  Future<void> sendCircleMessage(int circleId, String text) async {
+    await _request('circle_messages', method: 'POST', body: {'circle_id': circleId, 'body': text});
+  }
+
+  // MY SPACE
+  Future<List<dynamic>> spaceFeed({String? type}) async {
+    final data = await _request('space_feed', query: type == null ? null : {'type': type});
+    return data['items'] as List<dynamic>? ?? [];
+  }
+  Future<void> createSpacePost({required String body, String type = 'story', bool anonymous = false}) async {
+    await _request('space_post', method: 'POST', body: {'body': body, 'post_type': type, 'is_anonymous': anonymous});
+  }
+  Future<void> commentSpacePost(int postId, String body) async {
+    await _request('space_comment', method: 'POST', body: {'post_id': postId, 'body': body});
+  }
+
+  // DAILY PULSE
+  Future<List<dynamic>> dailyPulseHistory() async => (await _request('daily_pulse'))['items'] as List<dynamic>? ?? [];
+  Future<void> saveDailyPulse({required String mood, String note = ''}) async {
+    await _request('daily_pulse', method: 'POST', body: {'mood': mood, 'note': note});
+  }
+
+  // MEMBER CARE
+  Future<void> submitCareRequest({required String category, required String description, String urgency = 'normal', bool anonymous = false}) async {
+    await _request('care_request', method: 'POST', body: {'category': category, 'description': description, 'urgency': urgency, 'anonymous': anonymous});
+  }
+
+  // GENI / TICO MESSAGE STORAGE (AI reply service is configured separately)
+  Future<Map<String, dynamic>> mentorThread(String mentorType) async {
+    final data = await _request('mentor_thread', query: {'mentor_type': mentorType});
+    return Map<String, dynamic>.from(data['thread'] as Map);
+  }
+  Future<List<dynamic>> mentorMessages(int threadId) async {
+    final data = await _request('mentor_messages', query: {'thread_id': '$threadId'});
+    return data['items'] as List<dynamic>? ?? [];
+  }
+  Future<void> sendMentorMessage(int threadId, String body) async {
+    await _request('mentor_messages', method: 'POST', body: {'thread_id': threadId, 'body': body});
+  }
+
+  // PROFESSIONAL PSYCHOLOGISTS
+  Future<List<dynamic>> psychologists() async => (await _request('psychologists'))['items'] as List<dynamic>? ?? [];
+  Future<void> bookPsychologist({required int psychologistId, required String preferredAt, required String mode, String reason = ''}) async {
+    await _request('psychologist_booking', method: 'POST', body: {'psychologist_id': psychologistId, 'preferred_at': preferredAt, 'mode': mode, 'reason': reason});
   }
 
   // LOGOUT
