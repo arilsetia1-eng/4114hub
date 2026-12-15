@@ -279,6 +279,56 @@ class ApiService {
     await _request('psychologist_booking', method: 'POST', body: {'psychologist_id': psychologistId, 'preferred_at': preferredAt, 'mode': mode, 'reason': reason});
   }
 
+  // AI CARE CHAT: history and message endpoints.
+  Future<Map<String, dynamic>> careChatHistory() async {
+    return await _request('care_chat_history');
+  }
+
+  Future<Map<String, dynamic>> sendCareChat(int threadId, String body) async {
+    return await _request(
+      'care_chat_send',
+      method: 'POST',
+      body: {'thread_id': threadId, 'body': body},
+    );
+  }
+
+  // PSYCHOLOGY ADMIN: restricted server-side to admin/manager roles.
+  Future<List<dynamic>> psychologistAdminList() async {
+    final data = await _request('psychologist_admin_list');
+    return data['items'] as List<dynamic>? ?? [];
+  }
+
+  Future<void> addPsychologist({
+    required String displayName,
+    required String specialties,
+    required String credentials,
+    required String licenseNumber,
+  }) async {
+    await _request(
+      'psychologist_add',
+      method: 'POST',
+      body: {
+        'display_name': displayName,
+        'specialties': specialties,
+        'credentials': credentials,
+        'license_number': licenseNumber,
+      },
+    );
+  }
+
+  Future<void> verifyPsychologist(int id, bool verified) async {
+    await _request(
+      'psychologist_verify',
+      method: 'POST',
+      body: {'psychologist_id': id, 'verified': verified},
+    );
+  }
+
+  Future<List<dynamic>> psychologistBookings() async {
+    final data = await _request('psychologist_bookings');
+    return data['items'] as List<dynamic>? ?? [];
+  }
+
   // LOGOUT
   Future<void> logout() async {
     try {
