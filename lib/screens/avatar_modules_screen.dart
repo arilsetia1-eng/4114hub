@@ -59,7 +59,95 @@ class _AvatarModuleScreenState extends State<AvatarModuleScreen> {
     return Scaffold(appBar:AppBar(title:Text(widget.module),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),body:SafeArea(child:loading?const Center(child:CircularProgressIndicator()):error!=null?Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(error!,textAlign:TextAlign.center),const SizedBox(height:12),FilledButton(onPressed:load,child:const Text('Coba lagi'))]))):RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[body]))));
   }
   Widget _circle()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Buat Circle sendiri, undang anggota lain, dan bertumbuh bersama. Superadmin dapat melakukan monitoring sesuai kebijakan komunitas.'),actionButton('Buat Circle Baru',Icons.add,()async{final n=await ask('Nama Circle','Contoh: Gen Z Connect');if(n==null||n.isEmpty)return;final d=await ask('Deskripsi','Tujuan dan aturan singkat Circle',multi:true)??'';await run(()=>api.createCircle(name:n,description:d,visibility:'public'));}),const SizedBox(height:12),if(items.isEmpty)panel(const Text('Belum ada Circle. Buat Circle pertama atau muat ulang.')),...items.map((raw){final x=Map<String,dynamic>.from(raw as Map);return panel(ListTile(contentPadding:EdgeInsets.zero,leading:const CircleAvatar(child:Icon(Icons.groups)),title:Text('${x['name']??'Circle'}',style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text('${x['member_count']??0} anggota · ${x['visibility']??''} · ${x['membership_status']??'Belum bergabung'}'),trailing:TextButton(onPressed:()=>run(()=>api.joinCircle(int.parse('${x['id']}'))),child:Text(x['membership_status']=='active'?'Anggota':'Gabung')), onTap: x['membership_status']=='active'?()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CircleChatScreen(circleId:int.parse('${x['id']}'),name:'${x['name']??'Circle'}'))):null));})]);
-  Widget _space()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Berbagi cerita, pertanyaan, dan doa. Postingan disimpan di HUB.'),Wrap(spacing:6,children:[for(final f in ['all','story','question','prayer'])ChoiceChip(label:Text({'all':'Semua','story':'Cerita','question':'Tanya','prayer':'Doa'}[f]!),selected:filter==f,onSelected:(_){setState(()=>filter=f);load();})]),panel(Column(children:[TextField(controller:text,maxLines:3,decoration:const InputDecoration(hintText:'Apa yang ingin kamu bagikan?',border:OutlineInputBorder())),SwitchListTile(value:anonymous,onChanged:(v)=>setState(()=>anonymous=v),title:const Text('Posting anonim')),actionButton('Terbitkan',Icons.send,()async{if(text.text.trim().isEmpty)return;await run(()=>api.createSpacePost(body:text.text.trim(),type:filter=='all'?'story':filter,anonymous:anonymous));text.clear();})])),if(items.isEmpty)panel(const Text('Belum ada kiriman. Jadilah yang pertama berbagi.')),...items.map((raw){final x=Map<String,dynamic>.from(raw as Map);return panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${x['display_name']??'Anggota'} · ${x['post_type']??'cerita'}',style:const TextStyle(color:Colors.white60,fontSize:12)),const SizedBox(height:8),Text('${x['body']??''}'),const SizedBox(height:8),Row(children:[Text('${x['reaction_count']??0} dukungan',style:const TextStyle(color:Colors.white54)),TextButton(onPressed:()=>run(()=>api.reactSpacePost(int.parse('${x['id']}'))),child:Text(x['reacted_by_me']==true?'Didukung':'Dukung')),const Spacer(),TextButton(onPressed:()async{final c=await ask('Tulis komentar','Komentar...');if(c!=null&&c.isNotEmpty)await run(()=>api.commentSpacePost(int.parse('${x['id']}'),c));},child:const Text('Komentar'))])]))})]);
+  Widget _space() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      heading('Berbagi cerita, pertanyaan, dan doa. Postingan disimpan di HUB.'),
+      Wrap(
+        spacing: 6,
+        children: [
+          for (final f in ['all', 'story', 'question', 'prayer'])
+            ChoiceChip(
+              label: Text({'all': 'Semua', 'story': 'Cerita', 'question': 'Tanya', 'prayer': 'Doa'}[f]!),
+              selected: filter == f,
+              onSelected: (_) {
+                setState(() => filter = f);
+                load();
+              },
+            ),
+        ],
+      ),
+      panel(
+        Column(
+          children: [
+            TextField(
+              controller: text,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                hintText: 'Apa yang ingin kamu bagikan?',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            SwitchListTile(
+              value: anonymous,
+              onChanged: (v) => setState(() => anonymous = v),
+              title: const Text('Posting anonim'),
+            ),
+            actionButton('Terbitkan', Icons.send, () async {
+              if (text.text.trim().isEmpty) return;
+              await run(() => api.createSpacePost(
+                body: text.text.trim(),
+                type: filter == 'all' ? 'story' : filter,
+                anonymous: anonymous,
+              ));
+              text.clear();
+            }),
+          ],
+        ),
+      ),
+      if (items.isEmpty)
+        panel(const Text('Belum ada kiriman. Jadilah yang pertama berbagi.')),
+      ...items.map((raw) {
+        final x = Map<String, dynamic>.from(raw as Map);
+        return panel(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "${x['display_name'] ?? 'Anggota'} · ${x['post_type'] ?? 'cerita'}",
+                style: const TextStyle(color: Colors.white60, fontSize: 12),
+              ),
+              const SizedBox(height: 8),
+              Text('${x['body'] ?? ''}'),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text(
+                    '${x['reaction_count'] ?? 0} dukungan',
+                    style: const TextStyle(color: Colors.white54),
+                  ),
+                  TextButton(
+                    onPressed: () => run(() => api.reactSpacePost(int.parse('${x['id']}'))),
+                    child: Text(x['reacted_by_me'] == true ? 'Didukung' : 'Dukung'),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () async {
+                      final comment = await ask('Tulis komentar', 'Komentar...');
+                      if (comment != null && comment.isNotEmpty) {
+                        await run(() => api.commentSpacePost(int.parse('${x['id']}'), comment));
+                      }
+                    },
+                    child: const Text('Komentar'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      }),
+    ],
+  );
   Widget _pulse()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Catat keadaanmu hari ini. Riwayat tersimpan dan hanya dapat diakses sesuai kebijakan privasi.'),panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Bagaimana keadaanmu hari ini?',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:12),Wrap(spacing:6,children:[for(final m in ['Baik','Biasa','Berat','Butuh Dukungan'])ChoiceChip(label:Text(m),selected:mood==m,onSelected:(_)=>setState(()=>mood=m))]),TextField(controller:note,maxLines:2,decoration:const InputDecoration(hintText:'Catatan (opsional)')),const SizedBox(height:12),actionButton('Simpan Daily Pulse',Icons.favorite,()=>run(()=>api.saveDailyPulse(mood:mood,note:note.text.trim())))])),const Text('Riwayat 7 hari',style:TextStyle(fontWeight:FontWeight.bold)),...items.map((raw){final x=Map<String,dynamic>.from(raw as Map);return panel(ListTile(leading:const Icon(Icons.mood),title:Text('${x['mood']??''}'),subtitle:Text('${x['note']??''}'),trailing:Text('${x['created_at']??''}',style:const TextStyle(fontSize:10))));})]);
   Widget _care()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('AI Care adalah pendamping awal 24/7, bukan pengganti psikolog atau petugas darurat.'),panel(ListTile(leading:const CircleAvatar(child:Icon(Icons.support_agent)),title:const Text('AI Care GENETIC'),subtitle:const Text('Percakapan pribadi dengan eskalasi ke Tim Care untuk risiko tinggi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CareChatScreen())))),panel(const Text('Jika kamu berada dalam bahaya langsung, hubungi orang tepercaya dan layanan darurat setempat. Jangan menunggu respons AI.')),if(items.isNotEmpty)const Padding(padding:EdgeInsets.only(top:10,bottom:8),child:Text('Antrean tindak lanjut Tim Care',style:TextStyle(fontWeight:FontWeight.bold))),...items.map((raw){final x=Map<String,dynamic>.from(raw as Map);return panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${x['category']??'Permintaan'} · ${x['urgency']??''}',style:const TextStyle(fontWeight:FontWeight.bold)),Text('${x['description']??''}'),Text('Status: ${x['status']??'open'}'),Wrap(children:[for(final st in ['assigned','in_progress','closed','referred'])TextButton(onPressed:()=>run(()=>api.updateCareRequest(int.parse('${x['id']}'),st)),child:Text(st))]) ]));})]);
   Widget _anonymous()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[heading('Kirim permintaan dukungan. Untuk keselamatan, identitas tetap dapat diakses petugas berwenang bila diperlukan.'),panel(Column(children:[TextField(controller:description,maxLines:4,decoration:const InputDecoration(hintText:'Ceritakan kebutuhan bantuan...',border:OutlineInputBorder())),SwitchListTile(value:anonymous,onChanged:(v)=>setState(()=>anonymous=v),title:const Text('Ajukan secara anonim')),actionButton('Kirim Permintaan',Icons.send,()=>run(()async{await api.submitCareRequest(category:reportCategory,description:description.text.trim(),anonymous:anonymous,urgency:'normal');description.clear();}))])),...items.map((raw){final x=Map<String,dynamic>.from(raw as Map);return panel(ListTile(title:Text('${x['category']??'Permintaan'}'),subtitle:Text('Status: ${x['status']??'open'}'),trailing:Text('${x['urgency']??''}')));})]);
@@ -74,10 +162,10 @@ class _AvatarModuleScreenState extends State<AvatarModuleScreen> {
       panel(Column(children: [
         CircleAvatar(radius: 48, backgroundColor: skin, child: Icon(face, size: 66, color: const Color(0xFF482477))),
         if (avatarHair == 'hijab') const Text('Hijab'),
-        DropdownButtonFormField<String>(value: avatarGender, decoration: const InputDecoration(labelText: 'Avatar'), items: const [DropdownMenuItem(value: 'female', child: Text('Perempuan')), DropdownMenuItem(value: 'male', child: Text('Laki-laki')), DropdownMenuItem(value: 'neutral', child: Text('Netral'))], onChanged: (v) => setState(() => avatarGender = v ?? 'female')),
-        DropdownButtonFormField<String>(value: avatarSkin, decoration: const InputDecoration(labelText: 'Warna kulit'), items: const [DropdownMenuItem(value: 'light', child: Text('Terang')), DropdownMenuItem(value: 'medium', child: Text('Sedang')), DropdownMenuItem(value: 'tan', child: Text('Sawo matang')), DropdownMenuItem(value: 'dark', child: Text('Gelap'))], onChanged: (v) => setState(() => avatarSkin = v ?? 'medium')),
-        DropdownButtonFormField<String>(value: avatarHair, decoration: const InputDecoration(labelText: 'Rambut / penutup kepala'), items: const [DropdownMenuItem(value: 'default', child: Text('Default')), DropdownMenuItem(value: 'short', child: Text('Pendek')), DropdownMenuItem(value: 'long', child: Text('Panjang')), DropdownMenuItem(value: 'curly', child: Text('Keriting')), DropdownMenuItem(value: 'hijab', child: Text('Hijab'))], onChanged: (v) => setState(() => avatarHair = v ?? 'long')),
-        DropdownButtonFormField<String>(value: avatarOutfit, decoration: const InputDecoration(labelText: 'Pakaian'), items: const [DropdownMenuItem(value: 'default', child: Text('Default')), DropdownMenuItem(value: 'casual', child: Text('Kasual')), DropdownMenuItem(value: 'formal', child: Text('Formal')), DropdownMenuItem(value: 'ministry', child: Text('Pelayanan'))], onChanged: (v) => setState(() => avatarOutfit = v ?? 'casual')),
+        DropdownButtonFormField<String>(initialValue: avatarGender, decoration: const InputDecoration(labelText: 'Avatar'), items: const [DropdownMenuItem(value: 'female', child: Text('Perempuan')), DropdownMenuItem(value: 'male', child: Text('Laki-laki')), DropdownMenuItem(value: 'neutral', child: Text('Netral'))], onChanged: (v) => setState(() => avatarGender = v ?? 'female')),
+        DropdownButtonFormField<String>(initialValue: avatarSkin, decoration: const InputDecoration(labelText: 'Warna kulit'), items: const [DropdownMenuItem(value: 'light', child: Text('Terang')), DropdownMenuItem(value: 'medium', child: Text('Sedang')), DropdownMenuItem(value: 'tan', child: Text('Sawo matang')), DropdownMenuItem(value: 'dark', child: Text('Gelap'))], onChanged: (v) => setState(() => avatarSkin = v ?? 'medium')),
+        DropdownButtonFormField<String>(initialValue: avatarHair, decoration: const InputDecoration(labelText: 'Rambut / penutup kepala'), items: const [DropdownMenuItem(value: 'default', child: Text('Default')), DropdownMenuItem(value: 'short', child: Text('Pendek')), DropdownMenuItem(value: 'long', child: Text('Panjang')), DropdownMenuItem(value: 'curly', child: Text('Keriting')), DropdownMenuItem(value: 'hijab', child: Text('Hijab'))], onChanged: (v) => setState(() => avatarHair = v ?? 'long')),
+        DropdownButtonFormField<String>(initialValue: avatarOutfit, decoration: const InputDecoration(labelText: 'Pakaian'), items: const [DropdownMenuItem(value: 'default', child: Text('Default')), DropdownMenuItem(value: 'casual', child: Text('Kasual')), DropdownMenuItem(value: 'formal', child: Text('Formal')), DropdownMenuItem(value: 'ministry', child: Text('Pelayanan'))], onChanged: (v) => setState(() => avatarOutfit = v ?? 'casual')),
         const SizedBox(height: 12), actionButton('Simpan Avatar', Icons.save, () => run(() => api.saveAvatarProfile({'avatar_style': '3d', 'avatar_gender': avatarGender, 'avatar_skin': avatarSkin, 'avatar_hair': avatarHair, 'avatar_outfit': avatarOutfit}))),
       ])),
     ]);

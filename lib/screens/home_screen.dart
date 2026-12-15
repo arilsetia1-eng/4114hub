@@ -87,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
  ),
  SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(18,0,18,9),child:Row(children:[const Expanded(child:Text('Hai, bagaimana keadaanmu hari ini?',style:TextStyle(fontSize:16,fontWeight:FontWeight.w800))),TextButton(onPressed:refresh,child:const Text('Refresh'))]))),
  SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Row(children:[_Mood(icon:'😊',label:'Baik',color:const Color(0xFF55C88B),selected:mood=='Baik',tap:()=>saveMood('Baik')),_Mood(icon:'😐',label:'Biasa',color:const Color(0xFFF3B64C),selected:mood=='Biasa',tap:()=>saveMood('Biasa')),_Mood(icon:'😟',label:'Berat',color:const Color(0xFF69A8F4),selected:mood=='Berat',tap:()=>saveMood('Berat')),_Mood(icon:'🙏',label:'Butuh dukungan',color:geneticPink,selected:mood=='Butuh Dukungan',tap:()=>open('Tim Care'))]))),
- SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(18,20,18,10),child:const Text('Ruang GENETIC',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)))),
+ const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(18,20,18,10), child: Text('Ruang GENETIC', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)))),
  SliverPadding(padding:const EdgeInsets.symmetric(horizontal:15),sliver:SliverGrid(delegate:SliverChildListDelegate([
  _Tile(icon:Icons.groups_rounded,title:'My Circle',subtitle:'Komunitas & persahabatan',color:const Color(0xFF9C68F5),tap:()=>open('My Circle')),
  _Tile(icon:Icons.favorite_rounded,title:'My Mentor',subtitle:'Pendampingan pribadi',color:geneticPink,tap:()=>open('My Mentor')),
